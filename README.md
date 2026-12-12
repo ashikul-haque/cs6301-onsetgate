@@ -92,7 +92,7 @@ together take about 10 hours run one after another, most of it E35. Leave E35 ou
 | E40b | `E40b_nms_baseline.py` | VII-C | headerless recovery with duplicate merging | 1 min |
 | E44 | `E44_capture.py` | VII-I | onsets hidden under capture; onset-or-occupied rule | 1 min |
 | E27 | `E27_codebook_crossover.py` | VII-G | fit on shifted vs Semtech codebook, 1500 frames, 10 seeds | 39 min |
-| E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 400 Hz, on the cyclic-shift codebook | RUNTIME_E18 |
+| E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 400 Hz, on the cyclic-shift codebook | 36 min |
 | E30 | `E30_reproduce_fraire.py` | IX | our baseline at the published operating point | 1 s |
 | E35 | `E35_fraire_random_seq.py` | IX | same, with 512 random sequences per run | about 8 h (measured while sharing the CPU with five other runs) |
 
