@@ -1,5 +1,5 @@
 """
-LR-FHSS network simulator for INFOCOM'27 candidate-problem evaluation.
+LR-FHSS network simulator for the CS 6301.002 project (OnsetGate).
 
 Faithful to the parameters used in the LR-FHSS literature:
   - Boquet et al., "LR-FHSS: Overview and Performance Analysis", IEEE Comm Mag 2021
