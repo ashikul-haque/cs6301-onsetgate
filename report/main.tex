@@ -13,7 +13,7 @@
 \newcommand{\sys}{OnsetGate\xspace}
 \newcommand{\sysf}{OnsetGate+fit\xspace}
 \newcommand{\cfo}{\ensuremath{\Delta f}}
-\newcommand{\repo}{\url{https://github.com/ashikul-haque/cs6301-onsetgate}}
+\newcommand{\repo}{the attached \texttt{cs6301-onsetgate.zip}}
 
 \begin{document}
 
@@ -22,12 +22,12 @@
 \author{\IEEEauthorblockN{Md Ashikul Haque (\textit{dal949726}), Josh Mckone (\textit{jam190005}), Sahas Sharma (\textit{sxs210541})}
 \IEEEauthorblockA{University of Texas at Dallas\\
 CS 6301.002 Final Project Report, Fall 2026\\
-Code repository: \repo}}
+Source code and Docker environment: \texttt{cs6301-onsetgate.zip}}}
 
 \maketitle
 
 \begin{abstract}
-Direct-to-satellite Internet of Things (IoT) uplinks use Long-Range Frequency-Hopping Spread Spectrum (LR-FHSS), whose short header copies are the first part of a frame to collide under load. The state-of-the-art gateway recovers frames that lost every header by searching the protocol's public set of 384 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing in this search checks that one device actually sent the pattern. In this project we analyze that weakness and build a defense for it. We show two attacks that follow from the public, cleartext hopping sequence. A sequence-aware jammer denies packets for 7 to 223$\times$ less energy than barrage jamming, and an occupancy-poisoning attacker injects hop patterns that the gateway accepts as frames. Against the false detections and Attack B, we present \sys, a check inside the gateway that admits a candidate frame only if a burst \emph{began} at every one of its hop positions, and \sysf, which also requires the carrier offsets of those bursts to lie on one Doppler line. We quantify the jamming attack but do not defend against it. We derive the separation that the line fit relies on in closed form and confirm it in simulation, where the measured ratio is 252$\times$ against a predicted 251$\times$. In our simulator on Semtech's reference codebook, \sys reports no false detection at any load from 200 to 2500 frames, reaches the oracle delivery bound, and loses nothing under poisoning. We also report what does not work. Most false detections of headerless recovery are the same real frame matched at a later slot, so a duplicate-merging rule gives it the same delivery as \sys up to 800 frames. A phantom that one radio forges entirely passes both tests. All results come from simulation, and validation on radio hardware is future work. Every result in this report is reproduced by a script in our repository and by a Docker image.
+Direct-to-satellite Internet of Things (IoT) uplinks use Long-Range Frequency-Hopping Spread Spectrum (LR-FHSS), whose short header copies are the first part of a frame to collide under load. The state-of-the-art gateway recovers frames that lost every header by searching the protocol's public set of 384 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing in this search checks that one device actually sent the pattern. In this project we analyze that weakness and build a defense for it. We show two attacks that follow from the public, cleartext hopping sequence. A sequence-aware jammer denies packets for 7 to 223$\times$ less energy than barrage jamming, and an occupancy-poisoning attacker injects hop patterns that the gateway accepts as frames. Against the false detections and Attack B, we present \sys, a check inside the gateway that admits a candidate frame only if a burst \emph{began} at every one of its hop positions, and \sysf, which also requires the carrier offsets of those bursts to lie on one Doppler line. We quantify the jamming attack but do not defend against it. We derive the separation that the line fit relies on in closed form and confirm it in simulation, where the measured ratio is 252$\times$ against a predicted 251$\times$. In our simulator on Semtech's reference codebook, \sys reports no false detection at any load from 200 to 2500 frames, reaches the oracle delivery bound, and loses nothing under poisoning. We also report what does not work. Most false detections of headerless recovery are the same real frame matched at a later slot, so a duplicate-merging rule gives it the same delivery as \sys up to 800 frames. A phantom that one radio forges entirely passes both tests. All results come from simulation, and validation on radio hardware is future work. Every result in this report is reproduced by a script in our source package, which includes a Docker environment.
 \end{abstract}
 
 \section{Introduction}
@@ -64,7 +64,7 @@ We met all five goals in simulation, and the project makes the following contrib
 \end{itemize}
 This project does not defend against the jamming attack, and it does not include experiments on radio hardware, which Section~\ref{sec:future} lists as future work.
 
-The rest of the report is organized as follows. Section~\ref{sec:bg} gives the background on LR-FHSS, and Section~\ref{sec:related} reviews related work. Section~\ref{sec:threat} presents the threat model and the two attacks. Section~\ref{sec:design} presents \sys and \sysf. Section~\ref{sec:impl} describes the implementation and the repository. Section~\ref{sec:eval} presents and analyzes the results, and Section~\ref{sec:disc} discusses how they carry over to real devices and how an attacker could adapt. Section~\ref{sec:lim} discusses limitations and the approaches that did not work, Section~\ref{sec:future} describes future work, and Section~\ref{sec:contrib} lists each member's contributions.
+The rest of the report is organized as follows. Section~\ref{sec:bg} gives the background on LR-FHSS, and Section~\ref{sec:related} reviews related work. Section~\ref{sec:threat} presents the threat model and the two attacks. Section~\ref{sec:design} presents \sys and \sysf. Section~\ref{sec:impl} describes the implementation and the source package. Section~\ref{sec:eval} presents and analyzes the results, and Section~\ref{sec:disc} discusses how they carry over to real devices and how an attacker could adapt. Section~\ref{sec:lim} discusses limitations and the approaches that did not work, Section~\ref{sec:future} describes future work, and Section~\ref{sec:contrib} lists each member's contributions.
 
 \section{Background: LR-FHSS}
 \label{sec:bg}
@@ -154,11 +154,11 @@ We implemented the network, both attacks and all receivers in a Python simulator
 
 The hopping sequences are a port of the Galois LFSR in Semtech's reference driver \texttt{lr\_fhss\_mac.c}~\cite{semtech_driver}. We include that file in \texttt{third\_party/} so that the port can be checked line by line. The receivers share one code path (\texttt{sim/E1\_mechanism\_ablation.py}, \texttt{sim/E2\_stronger\_baseline.py}) and differ only in their admission rule. They are legacy header-based decoding, headerless recovery with first-come demodulator admission as its authors assume~\cite{fraire2023headerless}, Early-Drop, which frees a demodulator once collisions make a frame undecodable~\cite{maldonado2025sequences}, \sys, \sysf, and an oracle that admits every true candidate first and bounds any admission policy.
 
-Table~\ref{tab:repo} summarizes the repository. The demo (\texttt{demo/run\_demo.py}) runs the eight steps of our presentation in about 50\,s and prints every number it reports. Each experiment script writes a JSON file, and \texttt{scripts/reproduce\_results.sh} reruns the experiments and compares every value with the reference copy we used in this report. The Docker image (Python 3.11, NumPy 2.0.2, Matplotlib 3.9.4) runs the demo by default. Its output matched the reference results exactly when we built it from a clean checkout.
+Table~\ref{tab:repo} summarizes the source package, which we submit as \texttt{cs6301-onsetgate.zip}. The demo (\texttt{demo/run\_demo.py}) runs the eight steps of our presentation in about 50\,s and prints every number it reports. Each experiment script writes a JSON file, and \texttt{scripts/reproduce\_results.sh} reruns the experiments and compares every value with the reference copy we used in this report. The Docker image (Python 3.11, NumPy 2.0.2, Matplotlib 3.9.4) runs the demo by default. Its output matched the reference results exactly when we built it from a fresh copy of the package.
 
 \begin{table}[t]
 \centering
-\caption{Repository layout. All code except \texttt{third\_party/} was written for this project.}
+\caption{Layout of the source package. All code except \texttt{third\_party/} was written for this project.}
 \label{tab:repo}
 \footnotesize
 \begin{tabular}{@{}p{0.40\columnwidth}p{0.54\columnwidth}@{}}
@@ -375,7 +375,7 @@ We plan to validate \sys over the air on a USRP software-defined radio testbed. 
 
 \section{Conclusion}
 \label{sec:concl}
-Headerless LR-FHSS recovery accepts any hop pattern whose cells are busy, and nothing checks that one device sent it. We showed that the public, cleartext hopping sequence enables a jammer that is 7 to 223$\times$ cheaper than barrage and a poisoning attack that costs headerless recovery 2.8 to 4.4\% of its delivery. \sys requires a burst onset at every hop position. In simulation on Semtech's codebook it reports no false detection, reaches the oracle bound and loses nothing under poisoning, with no change at the devices. A duplicate-merging rule matches its delivery without an attack, and neither \sys nor its trajectory test stops a phantom that one radio forges entirely. This project does not defend against sequence-aware jamming, and validation on radio hardware is future work. The code, the demo, the reference results and a Docker environment are at \repo.
+Headerless LR-FHSS recovery accepts any hop pattern whose cells are busy, and nothing checks that one device sent it. We showed that the public, cleartext hopping sequence enables a jammer that is 7 to 223$\times$ cheaper than barrage and a poisoning attack that costs headerless recovery 2.8 to 4.4\% of its delivery. \sys requires a burst onset at every hop position. In simulation on Semtech's codebook it reports no false detection, reaches the oracle bound and loses nothing under poisoning, with no change at the devices. A duplicate-merging rule matches its delivery without an attack, and neither \sys nor its trajectory test stops a phantom that one radio forges entirely. This project does not defend against sequence-aware jamming, and validation on radio hardware is future work. The code, the demo, the reference results and a Docker environment are in \repo.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

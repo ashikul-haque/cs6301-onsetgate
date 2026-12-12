@@ -5,7 +5,7 @@ Group: Md Ashikul Haque (dal949726), Josh Mckone (jam190005), Sahas Sharma (sxs2
 
 LR-FHSS gateways recover frames that lost every header by searching the public set of 384
 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing checks that one device
-sent that pattern. This repository contains our simulator, two attacks that follow from the public
+sent that pattern. This package contains our simulator, two attacks that follow from the public
 sequence (sequence-aware jamming and occupancy poisoning), our defense (OnsetGate and
 OnsetGate+fit), the 8-step demo we presented, and every experiment behind the report.
 
@@ -18,7 +18,7 @@ defense against the jamming attack (Attack A); it measures that attack only.
 Requirements: Docker (any recent version, Linux, macOS or Windows; about 600 MB of disk for the image).
 
 ```bash
-git clone https://github.com/ashikul-haque/cs6301-onsetgate.git
+unzip cs6301-onsetgate.zip
 cd cs6301-onsetgate
 docker build -t onsetgate .
 mkdir -p out
@@ -36,7 +36,7 @@ The four figures, `results.json` and the log are then in `./out/`.
 
 If `./out/` stays empty although the comparison printed `MATCH`, Docker could not share that folder
 with its VM. Docker Desktop and colima share only some folders by default (colima shares your home
-directory), so clone the repository somewhere under your home directory, or add the folder in
+directory), so unzip the package somewhere under your home directory, or add the folder in
 Docker's file-sharing settings.
 
 To rerun experiments in the container (see Section 3 for names and run times):
@@ -97,7 +97,7 @@ together take about 1.5 hours run one after another.
 a subset. Logs go to `results/reproduced/<script>.log`. The script docstrings record why each
 experiment exists; a few mention internal names from earlier drafts (SigBind = OnsetGate+fit).
 
-## 4. Repository layout
+## 4. Package layout
 
 ```
 sim/                 simulator and experiments (all written for this project)
