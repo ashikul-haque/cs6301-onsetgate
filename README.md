@@ -61,7 +61,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 PYTHON=.venv/bin/python scripts/run_demo.sh            # the 8-step demo, writes demo/out/
 PYTHON=.venv/bin/python scripts/run_demo.sh --video    # also rebuilds demo/out/demo_video.mp4
-PYTHON=.venv/bin/python scripts/reproduce_results.sh   # every experiment (about 1.5 hours, see below)
+PYTHON=.venv/bin/python scripts/reproduce_results.sh   # every experiment (about 10 hours, mostly E35; see below)
 ```
 
 `requirements.txt` pins the versions that produced the reference results (NumPy 2.0.2,
@@ -70,10 +70,11 @@ change the last digits, in which case `compare_results.py` reports the differing
 
 ## 3. What reproduces what
 
-All experiments use Semtech's reference-driver codebook (`LRFHSS_CODEBOOK=driver`, which the
-scripts set) and fixed seeds. Run times were measured on an Apple M-series laptop with several experiments running at once, so a
+All experiments except E18 use Semtech's reference-driver codebook (`LRFHSS_CODEBOOK=driver`).
+E18 uses the cyclic-shift codebook (`LRFHSS_CODEBOOK=testbed`), because it measures the
+trajectory test where it matters (report Section VII-G). The scripts set both, with fixed seeds. Run times were measured on an Apple M-series laptop with several experiments running at once, so a
 lone run is somewhat faster; the Docker image on the same machine takes about the same. All of them
-together take about 1.5 hours run one after another.
+together take about 10 hours run one after another, most of it E35. Leave E35 out for a run of about 2.5 hours.
 
 | Name | Script (`sim/`) | Report | What it measures | Run time |
 |---|---|---|---|---|
@@ -90,10 +91,10 @@ together take about 1.5 hours run one after another.
 | E40a | `E40a_fp_decompose.py` | VII-C | self-alias vs foreign false detections | 30 s |
 | E40b | `E40b_nms_baseline.py` | VII-C | headerless recovery with duplicate merging | 1 min |
 | E44 | `E44_capture.py` | VII-I | onsets hidden under capture; onset-or-occupied rule | 1 min |
-| E27 | `E27_codebook_crossover.py` | VII-G | fit on shifted vs Semtech codebook, 1500 frames, 10 seeds | RUNTIME_E27 |
-| E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 150 Hz | RUNTIME_E18 |
+| E27 | `E27_codebook_crossover.py` | VII-G | fit on shifted vs Semtech codebook, 1500 frames, 10 seeds | 39 min |
+| E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 400 Hz, on the cyclic-shift codebook | RUNTIME_E18 |
 | E30 | `E30_reproduce_fraire.py` | IX | our baseline at the published operating point | 1 s |
-| E35 | `E35_fraire_random_seq.py` | IX | same, with 512 random sequences per run | RUNTIME_E35 |
+| E35 | `E35_fraire_random_seq.py` | IX | same, with 512 random sequences per run | about 8 h (measured while sharing the CPU with five other runs) |
 
 `scripts/reproduce_results.sh` with no arguments runs all of them in this order; give names to run
 a subset. Logs go to `results/reproduced/<script>.log`. The script docstrings record why each

@@ -1,15 +1,10 @@
-"""E18: what the trajectory test is worth at the offset error we actually measure.
+"""E18: what the trajectory test is worth when the offset estimate is noisier.
 
-The paper's simulation runs the blind offset estimator at sigma_f = 20 Hz. The
-receiver measures 89.5 Hz over the air, and 40 to 60 Hz in loopback with no radio
-in the path, so 20 Hz is optimistic by a factor of four and the separation it
-implies (251x) is far wider than the 8.4x the bench shows.
+The rest of the simulation runs the blind offset estimator at sigma_f = 20 Hz.
+This sweeps sigma_f from 20 to 400 Hz on the cyclic-shift codebook, where the
+trajectory test has work to do, and reports delivery and the false detection count.
 
-The robustness sweep in the paper reports delivery against sigma_f and finds it
-flat. Delivery is not what the trajectory test is for. This sweeps the false
-detection count, which is, and includes the measured 89.5 Hz as its own row.
-
-  python3 E18_sigmaf_falsepos.py
+  LRFHSS_CODEBOOK=testbed python3 E18_sigmaf_falsepos.py
 """
 import json
 import sys

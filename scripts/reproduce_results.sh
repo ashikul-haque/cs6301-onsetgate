@@ -39,9 +39,11 @@ cd "$ROOT/sim"
 status=0
 for e in ${*:-$ALL}; do
   read -r s j <<< "$(script_of "$e")"
-  echo "=== $e  (sim/$s.py)"
+  cb=driver
+  [ "$e" = E18 ] && cb=testbed      # E18 measures the fit on the cyclic-shift codebook (Section VII-G)
+  echo "=== $e  (sim/$s.py, codebook=$cb)"
   t0=$(date +%s)
-  if ! "$PY" "$s.py" > "$ROOT/results/reproduced/$s.log" 2>&1; then
+  if ! LRFHSS_CODEBOOK=$cb "$PY" "$s.py" > "$ROOT/results/reproduced/$s.log" 2>&1; then
     echo "    FAILED, see results/reproduced/$s.log"; status=1; continue
   fi
   cp "$j.json" "$ROOT/results/reproduced/$j.json"
