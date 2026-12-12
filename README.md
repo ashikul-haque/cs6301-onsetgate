@@ -1,7 +1,7 @@
 # OnsetGate: Securing Headerless Frame Recovery in Satellite IoT
 
 CS 6301.002 final project, Fall 2026.
-Group: Md Ashikul Haque ([NetID]), Josh Mckone ([NetID]), Sahas Sharma ([NetID]).
+Group: Md Ashikul Haque (dal949726), Josh Mckone (jam190005), Sahas Sharma (sxs210541).
 
 LR-FHSS gateways recover frames that lost every header by searching the public set of 384
 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing checks that one device
