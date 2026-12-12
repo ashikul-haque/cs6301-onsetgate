@@ -13,7 +13,7 @@
 \newcommand{\sys}{OnsetGate\xspace}
 \newcommand{\sysf}{OnsetGate+fit\xspace}
 \newcommand{\cfo}{\ensuremath{\Delta f}}
-\newcommand{\repo}{the attached \texttt{cs6301-onsetgate.zip}}
+\newcommand{\repo}{\url{https://github.com/ashikul-haque/cs6301-onsetgate}}
 
 \begin{document}
 
@@ -22,7 +22,8 @@
 \author{\IEEEauthorblockN{Md Ashikul Haque (\textit{dal949726}), Josh Mckone (\textit{jam190005}), Sahas Sharma (\textit{sxs210541})}
 \IEEEauthorblockA{University of Texas at Dallas\\
 CS 6301.002 Final Project Report, Fall 2026\\
-Source code and Docker environment: \texttt{cs6301-onsetgate.zip}}}
+Code repository: \repo\\
+Source code and Docker environment also attached as \texttt{cs6301-onsetgate.zip}}}
 
 \maketitle
 
@@ -154,7 +155,7 @@ We implemented the network, both attacks and all receivers in a Python simulator
 
 The hopping sequences are a port of the Galois LFSR in Semtech's reference driver \texttt{lr\_fhss\_mac.c}~\cite{semtech_driver}. We include that file in \texttt{third\_party/} so that the port can be checked line by line. The receivers share one code path (\texttt{sim/E1\_mechanism\_ablation.py}, \texttt{sim/E2\_stronger\_baseline.py}) and differ only in their admission rule. They are legacy header-based decoding, headerless recovery with first-come demodulator admission as its authors assume~\cite{fraire2023headerless}, Early-Drop, which frees a demodulator once collisions make a frame undecodable~\cite{maldonado2025sequences}, \sys, \sysf, and an oracle that admits every true candidate first and bounds any admission policy.
 
-Table~\ref{tab:repo} summarizes the source package, which we submit as \texttt{cs6301-onsetgate.zip}. The demo (\texttt{demo/run\_demo.py}) runs the eight steps of our presentation in about 50\,s and prints every number it reports. Each experiment script writes a JSON file, and \texttt{scripts/reproduce\_results.sh} reruns the experiments and compares every value with the reference copy we used in this report. The Docker image (Python 3.11, NumPy 2.0.2, Matplotlib 3.9.4) runs the demo by default. Its output matched the reference results exactly when we built it from a fresh copy of the package.
+Table~\ref{tab:repo} summarizes the source package. The demo (\texttt{demo/run\_demo.py}) runs the eight steps of our presentation in about 50\,s and prints every number it reports. Each experiment script writes a JSON file, and \texttt{scripts/reproduce\_results.sh} reruns the experiments and compares every value with the reference copy we used in this report. The Docker image (Python 3.11, NumPy 2.0.2, Matplotlib 3.9.4) runs the demo by default. Its output matched the reference results exactly when we built it from a fresh copy of the package.
 
 \begin{table}[t]
 \centering
@@ -283,7 +284,7 @@ Fig.~\ref{fig:sep} checks Proposition~1 (\texttt{E3}). With $\sigma_f = 20$\,Hz 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figs/3_separation.png}
+\includegraphics[width=0.84\columnwidth]{figs/3_separation.png}
 \caption{Line-fit residuals of genuine frames and stitched candidates at DR8, $\sigma_f=20$\,Hz (demo step 6). The measured separation is 247$\times$ against 243$\times$ predicted by Proposition~1 for this seed.}
 \label{fig:sep}
 \end{figure}
@@ -297,7 +298,7 @@ Fig.~\ref{fig:boundary} shows the limit described in Section~\ref{sec:boundary} 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figs/4_boundary.png}
+\includegraphics[width=0.84\columnwidth]{figs/4_boundary.png}
 \caption{Measured offsets of a borrowed phantom (11 devices, rejected) and a phantom forged entirely by one radio (accepted), with their line fits (demo step 8).}
 \label{fig:boundary}
 \end{figure}
@@ -375,7 +376,7 @@ We plan to validate \sys over the air on a USRP software-defined radio testbed. 
 
 \section{Conclusion}
 \label{sec:concl}
-Headerless LR-FHSS recovery accepts any hop pattern whose cells are busy, and nothing checks that one device sent it. We showed that the public, cleartext hopping sequence enables a jammer that is 7 to 223$\times$ cheaper than barrage and a poisoning attack that costs headerless recovery 2.8 to 4.4\% of its delivery. \sys requires a burst onset at every hop position. In simulation on Semtech's codebook it reports no false detection, reaches the oracle bound and loses nothing under poisoning, with no change at the devices. A duplicate-merging rule matches its delivery without an attack, and neither \sys nor its trajectory test stops a phantom that one radio forges entirely. This project does not defend against sequence-aware jamming, and validation on radio hardware is future work. The code, the demo, the reference results and a Docker environment are in \repo.
+Headerless LR-FHSS recovery accepts any hop pattern whose cells are busy, and nothing checks that one device sent it. We showed that the public, cleartext hopping sequence enables a jammer that is 7 to 223$\times$ cheaper than barrage and a poisoning attack that costs headerless recovery 2.8 to 4.4\% of its delivery. \sys requires a burst onset at every hop position. In simulation on Semtech's codebook it reports no false detection, reaches the oracle bound and loses nothing under poisoning, with no change at the devices. A duplicate-merging rule matches its delivery without an attack, and neither \sys nor its trajectory test stops a phantom that one radio forges entirely. This project does not defend against sequence-aware jamming, and validation on radio hardware is future work. The code, the demo, the reference results and a Docker environment are at \repo{} and in the attached \texttt{cs6301-onsetgate.zip}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

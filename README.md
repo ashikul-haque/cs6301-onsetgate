@@ -17,8 +17,10 @@ defense against the jamming attack (Attack A); it measures that attack only.
 
 Requirements: Docker (any recent version, Linux, macOS or Windows; about 600 MB of disk for the image).
 
+Get the code either from the repository or from the submitted zip (same content):
+
 ```bash
-unzip cs6301-onsetgate.zip
+git clone https://github.com/ashikul-haque/cs6301-onsetgate.git   # or: unzip cs6301-onsetgate.zip
 cd cs6301-onsetgate
 docker build -t onsetgate .
 mkdir -p out
@@ -36,7 +38,7 @@ The four figures, `results.json` and the log are then in `./out/`.
 
 If `./out/` stays empty although the comparison printed `MATCH`, Docker could not share that folder
 with its VM. Docker Desktop and colima share only some folders by default (colima shares your home
-directory), so unzip the package somewhere under your home directory, or add the folder in
+directory), so clone or unzip the package somewhere under your home directory, or add the folder in
 Docker's file-sharing settings.
 
 To rerun experiments in the container (see Section 3 for names and run times):
