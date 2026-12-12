@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+demo/out/
+out/
+results/reproduced/
+sim/*.json
+report/*.aux
+report/*.log
+report/*.blg
+report/*.out
+report/build.log
+report/main.pdf

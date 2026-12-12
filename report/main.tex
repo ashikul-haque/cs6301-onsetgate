@@ -1,0 +1,323 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{xspace}
+
+\newcommand{\sys}{OnsetGate\xspace}
+\newcommand{\sysf}{OnsetGate+fit\xspace}
+\newcommand{\cfo}{\ensuremath{\Delta f}}
+\newcommand{\repo}{\url{https://github.com/ashikul-haque/cs6301-onsetgate}}
+
+\begin{document}
+
+\title{Who Sent That Fragment? Securing Headerless\\ Frame Recovery in Satellite IoT}
+
+\author{\IEEEauthorblockN{Md Ashikul Haque (\textit{[NetID]}), \textit{[Member 2 full name]} (\textit{[NetID]}), \textit{[Member 3 full name]} (\textit{[NetID]})}
+\IEEEauthorblockA{CS 6301.002 Final Project Report, Fall 2026\\
+Code repository: \repo}}
+
+\maketitle
+
+\begin{abstract}
+Direct-to-satellite Internet of Things (IoT) uplinks use Long-Range Frequency-Hopping Spread Spectrum (LR-FHSS), whose short header copies are the first part of a frame to collide under load. The state-of-the-art gateway recovers frames that lost every header by searching the protocol's public set of 384 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing in this search checks that one device actually sent the pattern. In this project we analyze that weakness and build a defense for it. We show two attacks that follow from the public, cleartext hopping sequence. A sequence-aware jammer denies packets for 7 to 223$\times$ less energy than barrage jamming, and an occupancy-poisoning attacker injects hop patterns that the gateway accepts as frames. We present \sys, a check inside the gateway that admits a candidate frame only if a burst \emph{began} at every one of its hop positions, and \sysf, which also requires the carrier offsets of those bursts to lie on one Doppler line. We derive the separation that the line fit relies on in closed form and confirm it in simulation, where the measured ratio is 252$\times$ against a predicted 251$\times$. In our simulator on Semtech's reference codebook, \sys reports no false detection at any load from 200 to 2500 frames, reaches the oracle delivery bound, and loses nothing under poisoning. We also report what does not work. Most false detections of headerless recovery are the same real frame matched at a later slot, so a duplicate-merging rule closes most of its delivery gap. A phantom that one radio forges entirely passes both tests. Every result in this report is reproduced by a script in our repository and by a Docker image.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Direct-to-satellite IoT networks are in commercial use. Operators such as EchoStar Mobile, Lacuna Space and Fossa Systems relay uplinks from low-power devices to low-Earth-orbit (LEO) satellites for asset tracking and remote monitoring. In a cyber-physical system this uplink carries the sensor data that a controller acts on. If the satellite gateway reports frames that no sensor sent, or misses frames that real sensors sent, the controller works from wrong information.
+
+These links use LR-FHSS, which LoRaWAN standardizes as data rates DR8 to DR11~\cite{lorawan_rp,boquet2021lrfhss}. A device sends a few short header copies and then a series of payload fragments, and each piece hops to a pseudo-random 488\,Hz subcarrier. The frame decodes when one header copy and a fraction of the fragments arrive cleanly. Under the unslotted load these networks target, the headers collide first, so a frame can be lost even though most of its fragments arrived. Fraire et al.~\cite{fraire2023headerless} proposed headerless recovery for this case, and Maldonado et al. extended it to tolerate Doppler~\cite{maldonado2025enhanced} and to allocate demodulators~\cite{maldonado2025sequences}. The gateway tries every hopping sequence and start time, and it declares a frame when every subcarrier on that hop pattern is busy.
+
+The problem is that a busy pattern does not have to come from one device. The hopping sequences are public, the sequence number is sent in cleartext in the header, and nothing in a hop pattern identifies its transmitter. Fig.~\ref{fig:phantom} shows a pattern from our simulator whose 16 busy cells were filled by 11 different devices. No device sent this frame, yet headerless recovery accepts it. Each accepted phantom holds one of the satellite's demodulators for more than two seconds before any checksum runs. The same property lets an attacker read a victim's sequence number and jam only the fragments it needs, or inject hop patterns that the gateway accepts as frames.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/1_phantom.png}
+\caption{A phantom frame in a simulated cell of 800 devices on one 35-subcarrier grid. Every hop cell of the red pattern (Semtech sequence 217) is busy, so headerless recovery accepts it, but the 16 cells were filled by 11 different devices and only 2 of those bursts started at the hop time. Produced by step 2 of our demo.}
+\label{fig:phantom}
+\end{figure}
+
+The goals of this project were the following:
+\begin{enumerate}
+\item quantify how often headerless recovery accepts hop patterns that no device sent, on the hopping sequences of Semtech's reference driver;
+\item design and evaluate the two attacks that the public sequence enables;
+\item design a defense that runs entirely inside the gateway and needs no change at the devices;
+\item determine the limits of that defense; and
+\item package a demo and scripts that reproduce every result.
+\end{enumerate}
+
+We met all five goals in simulation. The rest of the report is organized as follows. Section~\ref{sec:bg} gives the background on LR-FHSS. Section~\ref{sec:threat} presents the threat model and the two attacks. Section~\ref{sec:design} presents \sys and \sysf. Section~\ref{sec:impl} describes the implementation and the repository. Section~\ref{sec:eval} presents and analyzes the results. Section~\ref{sec:lim} discusses limitations and the approaches that did not work, and Section~\ref{sec:contrib} lists each member's contributions.
+
+\section{Background: LR-FHSS}
+\label{sec:bg}
+An LR-FHSS device transmits within an operating channel of 137\,kHz in EU868 or 1523\,kHz in US915, which is divided into subcarriers of $500\,\mathrm{kHz}/1024 = 488.28125$\,Hz, grouped in grids of 35 or 60~\cite{boquet2021lrfhss,maldonado2025sequences}. A frame consists of header copies of 233.472\,ms followed by payload fragments of 102.4\,ms. At DR8 a device sends three header copies and, for a 22-byte payload, $P=13$ fragments at coding rate $1/3$, so a frame occupies $H=16$ hop positions and lasts about 2.1\,s.
+
+The positions follow a hopping sequence produced by a Galois linear-feedback shift register (LFSR). A 9-bit identifier selects its polynomial and seed, which gives 384 sequences on both grid sizes~\cite{semtech_driver}. Device and gateway know all of them in advance, and the identifier is written into header bytes 2 and 3 in the clear.
+
+A gateway decodes a frame when it receives at least one clean header copy and at least $\lceil \mathrm{CR}\cdot P\rceil$ clean fragments, which is 5 of 13 at DR8. Following the LR-FHSS literature~\cite{fraire2023headerless,maldonado2025sequences}, a burst is clean only when no other transmission occupies the same subcarrier at the same time. When every header copy is lost, headerless recovery~\cite{fraire2023headerless} takes over. For each candidate start time, grid and sequence, it checks whether all subcarriers that the sequence would occupy are busy, and it declares a frame if they are.
+
+A gateway can track only a bounded number $D$ of concurrent fragment streams, estimated at 100 to 1000 for LR-FHSS~\cite{maldonado2025sequences}. Every candidate that the search emits holds one demodulator for a frame duration. A false detection therefore costs delivery even when a later checksum discards it, because the demodulator was already spent.
+
+\section{Threat Model and Attacks}
+\label{sec:threat}
+We consider one LR-FHSS cell in which unsynchronized devices send uplink frames to one gateway on a LEO satellite with unslotted ALOHA access. The attacker is a single, energy-limited software-defined radio inside the satellite footprint. It can transmit narrowband bursts on chosen subcarriers at chosen times and decode LR-FHSS headers with commodity hardware. It controls no device and breaks no cryptography, since LR-FHSS has none. The attacker is within a few kilometers of its victims while the gateway is several hundred kilometers away, so it can read header copies that reach the satellite buried under other traffic.
+
+\subsection{Attack A: sequence-aware jamming}
+The attacker reads the hop identifier from one header copy and computes the victim's remaining hops. It then jams only the fragments needed to push the frame below its decoding threshold, which is $J = P - \lceil \mathrm{CR}\cdot P\rceil + 1 = 9$ of 13 fragments at DR8. We compare its cost with a barrage jammer that raises its duty cycle over the whole channel until it causes the same packet loss. We measure cost as occupied bandwidth times airtime per packet denied, in Hz$\cdot$s.
+
+\subsection{Attack B: occupancy poisoning}
+The attacker emits fragment-length pulses on valid hop patterns that are not in use. It transmits only the hops a pattern is missing and lets bursts from real devices fill in the rest. The gateway accepts each completed pattern as a frame and gives it a demodulator, so real frames are dropped without any of their fragments being jammed. We call this strategy borrowing. The alternative, coherent forging, transmits every burst of a phantom from one radio. It costs a full frame of airtime per phantom, and we treat it as the limit case in Section~\ref{sec:boundary}.
+
+\section{Defense Design}
+\label{sec:design}
+\subsection{Design constraints}
+The deployment setting rules out the obvious fixes, so the defense has to work with what the gateway already has. Secret hopping sequences need key management on every device, and they break headerless recovery, which must know the sequences in order to search them. Changing how the header carries the identifier means revising a deployed standard. Scheduling would replace the ALOHA access that LR-FHSS specifies, and a satellite cannot gain demodulators after launch. When a gateway detects a burst, it already knows when the burst started, its carrier frequency offset (CFO), and its power, but headerless recovery uses none of these.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\columnwidth]{figs/fig_gap.pdf}
+\caption{What headerless recovery checks and what it does not. Both candidates have a busy cell at every hop position, so headerless recovery accepts both. Only (a) has a burst that began in each cell. Candidate (b) is made of bursts from unrelated devices that were still running through those cells. \sys requires the onset.}
+\label{fig:gap}
+\end{figure}
+
+\subsection{Onset test}
+\label{sec:onset}
+A fragment lasts 102.4\,ms, so one burst makes its cell look busy to every candidate whose hop falls anywhere inside it. Fraire et al. note that headerless recovery is sound only if devices transmit in slots aligned to the fragment boundary, and they name this as their strongest assumption~\cite{fraire2023headerless}. LR-FHSS devices do not transmit in slots. However, the standard fixes the hop cadence inside a frame, so a candidate's hop times are known once its start is fixed. \sys requires a burst to start at every hop time of a candidate (Fig.~\ref{fig:gap}). A genuine frame passes by construction, while an unrelated device passes only if it starts at exactly the right time on exactly the right subcarrier. At 800 frames a cell carries an onset in about 6\% of slots, so a 16-hop candidate made of unrelated bursts needs a coincidence of order $10^{-20}$. The test adds no measurement, because a burst detector already knows where each burst began.
+
+\subsection{Trajectory test}
+\label{sec:traj}
+All fragments of one frame come from one oscillator. For burst $i$ from device $d$, the gateway measures
+\begin{equation}
+\label{eq:cfo}
+\hat{\cfo}_i = \cfo_0^{(d)} + \dot{f}^{(d)}\, t_i + n_i, \qquad n_i \sim \mathcal{N}(0,\sigma_f^2),
+\end{equation}
+where $\cfo_0^{(d)}$ is the device's constant offset, $\dot f^{(d)}$ its Doppler drift rate, $t_i$ the burst time and $\sigma_f$ the estimation error. The bursts of one frame therefore lie on a straight line in $(t,\hat{\cfo})$. \sysf fits
+\begin{equation}
+\label{eq:fit}
+(\hat{\cfo}_0,\hat{\dot f}) = \arg\min_{a,b} \sum_{k=1}^{H}\big(\hat{\cfo}_k - a - b\,t_k\big)^2
+\end{equation}
+over the candidate's hop positions and takes the root-mean-square residual $\rho$. It accepts a candidate when $\rho < 3\sigma_f$, which is 60\,Hz in our simulation.
+
+\smallskip
+\noindent\textit{Proposition 1 (Separation).} Let $\rho$ be the residual of \eqref{eq:fit} over $H$ hop positions. For a genuine frame, $\mathbb{E}[\rho^{2}] = \sigma_f^{2}(H-2)/H$. For a candidate made of bursts from distinct devices whose constant offsets have standard deviation $\sigma_W$, $\mathbb{E}[\rho^{2}] = (\sigma_W^{2}+\sigma_f^{2})(H-2)/H$. The expected separation is therefore
+\begin{equation}
+\label{eq:sep}
+\frac{\rho_{\mathrm{mix}}}{\rho_{\mathrm{gen}}} = \sqrt{1+\sigma_W^{2}/\sigma_f^{2}} \approx \frac{\sigma_W}{\sigma_f},
+\end{equation}
+which does not depend on $H$, on the coding rate, or on the load.
+
+\smallskip
+\noindent\textit{Proof sketch.} The residual of a two-parameter least-squares fit is $(I-\Pi)\mathbf{y}$, where $\Pi$ projects onto $\mathrm{span}\{\mathbf{1},\mathbf{t}\}$. Scatter of variance $s^2$ around the line gives $\mathbb{E}\|(I-\Pi)\mathbf{y}\|^{2} = s^{2}(H-2)$, and $\rho^2 = \|(I-\Pi)\mathbf{y}\|^2/H$. For a genuine frame, $\cfo_0^{(d)}$ and $\dot f^{(d)}$ are exactly the line the fit removes, so only $\sigma_f^2$ remains. A mixture also carries the device-to-device variance $\sigma_W^2$, which the fit cannot absorb because it is independent across bursts. Per-device Doppler spread adds less than 3\% of $\sigma_W^2$ and is dropped. $\square$
+
+The independence in this argument averages over which burst lands on which hop position. An attacker that orders its bursts by frequency can partly imitate a slope, so Proposition~1 describes accidental mixtures and gives an upper bound on the margin against a structured attacker.
+
+\subsection{The limit of both tests}
+\label{sec:boundary}
+Both tests answer one question: did these bursts come from one radio? They do not answer whether that radio was allowed to transmit. A phantom that one attacker radio transmits entirely by itself, along a real sequence at the standard cadence, has a burst onset at every hop and one oscillator's offset on a straight Doppler line. It passes both tests. The tests still reject borrowed phantoms, so the cheapest remaining attack is coherent forging, which costs 1.33\,s of fragment airtime per phantom at DR8. The header checksum rejects such a phantom at decode, but only after it has held a demodulator.
+
+\subsection{Cost}
+The candidate search remains $O(T\cdot S\cdot H)$ for $T$ start times, $S=384$ sequences and $H$ hops, as in headerless recovery. The onset test changes only which cells count as matching. The fit adds $O(H)$ work per surviving candidate, and the memory cost is one tuple of (time, subcarrier, offset, power) per detected burst.
+
+\section{Implementation}
+\label{sec:impl}
+We implemented the network, both attacks and all receivers in a Python simulator (\texttt{sim/lrfhss\_sim.py}, 436 lines, with 244 more for the receivers) that depends only on NumPy. We built our own because the public LR-FHSS-Sim~\cite{santana2024sim} works at fragment granularity but carries no per-burst offset or power, which our tests read. The simulator steps in slots of 17.07\,ms over the EU868 and US915 grids. Each device draws its start uniformly over a 102.4\,s window, its constant offset over $\pm10$\,ppm and its Doppler drift over $\pm296$\,Hz/s, and every burst carries its own onset, offset and power. Collisions follow the no-capture model of prior work~\cite{fraire2023headerless,maldonado2025enhanced}, under which any burst that shares a cell with another transmission is lost.
+
+The hopping sequences are a port of the Galois LFSR in Semtech's reference driver \texttt{lr\_fhss\_mac.c}~\cite{semtech_driver}. We include that file in \texttt{third\_party/} so that the port can be checked line by line. The receivers share one code path (\texttt{sim/E1\_mechanism\_ablation.py}, \texttt{sim/E2\_stronger\_baseline.py}) and differ only in their admission rule. They are legacy header-based decoding, headerless recovery with first-come demodulator admission as its authors assume~\cite{fraire2023headerless}, Early-Drop, which frees a demodulator once collisions make a frame undecodable~\cite{maldonado2025sequences}, \sys, \sysf, and an oracle that admits every true candidate first and bounds any admission policy.
+
+Table~\ref{tab:repo} summarizes the repository. The demo (\texttt{demo/run\_demo.py}) runs the eight steps of our presentation in about 50\,s and prints every number it reports. Each experiment script writes a JSON file, and \texttt{scripts/reproduce\_results.sh} reruns the experiments and compares every value with the reference copy we used in this report. The Docker image (Python 3.11, NumPy 2.0.2, Matplotlib 3.9.4) runs the demo by default. Its output matched the reference results exactly when we built it from a clean checkout.
+
+\begin{table}[t]
+\centering
+\caption{Repository layout. All code except \texttt{third\_party/} was written for this project.}
+\label{tab:repo}
+\footnotesize
+\begin{tabular}{@{}p{0.40\columnwidth}p{0.54\columnwidth}@{}}
+\toprule
+Path & Content \\
+\midrule
+\texttt{sim/lrfhss\_sim.py} & network, PHY, codebooks, attacks \\
+\texttt{sim/E1\_*.py}, \texttt{E2\_*.py} & receivers and admission rules \\
+\texttt{sim/E3} to \texttt{E44\_*.py} & one script per experiment (Table~\ref{tab:exp}) \\
+\texttt{demo/run\_demo.py} & 8-step demo with figures \\
+\texttt{demo/make\_video.py} & rebuilds the demo video from the log \\
+\texttt{scripts/} & run, reproduce and compare scripts \\
+\texttt{results/reference/} & JSON and figures used in this report \\
+\texttt{third\_party/semtech/} & Semtech \texttt{lr\_fhss\_mac.c} (Clear BSD) \\
+\texttt{Dockerfile} & demo environment \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation}
+\label{sec:eval}
+\subsection{Setup}
+Unless stated otherwise, every result uses Semtech's 384 sequences on one 35-subcarrier grid at DR8, $D=100$ demodulators, $\sigma_f = 20$\,Hz, and the mean over 10 matched seeds with 95\% intervals, with 200 to 2500 legitimate frames per window. Table~\ref{tab:exp} maps each result to the script that produces it.
+
+\begin{table}[t]
+\centering
+\caption{Experiments and the scripts that produce them (\texttt{sim/}).}
+\label{tab:exp}
+\footnotesize
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.40\columnwidth}@{}}
+\toprule
+Script & Section & Result \\
+\midrule
+\texttt{E23\_driver\_main} & \ref{sec:cap} & delivery and false detections, Table~\ref{tab:main} \\
+\texttt{E40a}, \texttt{E40b} & \ref{sec:alias} & where false detections come from \\
+\texttt{E24\_jamming\_matched} & \ref{sec:atka} & Attack A cost \\
+\texttt{E36}, \texttt{E34} & \ref{sec:atkb} & Attack B, Early-Drop \\
+\texttt{E3\_separation\_model} & \ref{sec:sep} & Proposition 1 \\
+\texttt{E29}, \texttt{E33} & \ref{sec:sib} & codebooks with shifted sequences \\
+\texttt{E26}, \texttt{E31}, \texttt{E44} & \ref{sec:robust} & onset tolerance, capture \\
+\texttt{E30}, \texttt{E35} & \ref{sec:lim} & baseline calibration \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Delivery and false detections without an attack}
+\label{sec:cap}
+Table~\ref{tab:main} compares the receivers without an attack. Headerless recovery improves on legacy decoding at every load, from 0.482 to 0.686 at 800 frames, as its authors report. It also reports 999 false detections at 200 frames and 53{,}034 at 2500. \sys reports none at any load. Because it has no false candidate to admit, it holds exactly the true set and its delivery equals the oracle bound by construction. This is 0.767 against 0.686 for headerless recovery at 800 frames, and 0.190 against 0.122 at 1500. Fig.~\ref{fig:defense} shows the corresponding single-seed run from our demo.
+
+\begin{table}[t]
+\centering
+\caption{Packet delivery ratio and false detections per window, Semtech codebook, DR8, $D{=}100$, 10 matched seeds. Delivery half-widths are 0.0007 to 0.0164.}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{rccccc cc}
+\toprule
+& \multicolumn{5}{c}{packet delivery ratio} & \multicolumn{2}{c}{false detections} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}
+frames & Legacy & Headerless & \sys & $+$fit & Oracle & Headerless & \sys, $+$fit \\
+\midrule
+200  & 0.973 & 0.998 & 0.998 & 0.994 & 0.998 & 999    & 0 \\
+400  & 0.839 & 0.972 & 0.975 & 0.964 & 0.975 & 1{,}999  & 0 \\
+800  & 0.482 & 0.686 & 0.767 & 0.753 & 0.767 & 3{,}996  & 0 \\
+1500 & 0.054 & 0.122 & 0.190 & 0.184 & 0.190 & 8{,}345  & 0 \\
+2500 & 0.001 & 0.002 & 0.011 & 0.010 & 0.011 & 53{,}034 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/2_defense.png}
+\caption{One seed of the demo at 800 frames and $D=100$. \sys removes every false detection and reaches the oracle bound. The fit has nothing left to remove and costs 0.014 of delivery.}
+\label{fig:defense}
+\end{figure}
+
+On this codebook the trajectory test has nothing left to remove after the onset test. Its delivery sits below \sys at every load by a paired margin of 0.0005 to 0.0141 whose interval excludes zero. A stage that can only reject candidates loses delivery when there is nothing to reject, because estimation noise occasionally pushes a genuine frame over the gate.
+
+\subsection{Where the false detections come from}
+\label{sec:alias}
+We classified every false candidate of headerless recovery (\texttt{E40a}, 3 seeds). A candidate is a \emph{self-alias} if it has the grid and sequence of a real frame and starts within that frame's duration, and \emph{foreign} otherwise. All 1000 false candidates at 200 frames are self-aliases, and at 800 frames 3993 are self-aliases and 3.7 are foreign. The headerless search therefore mostly re-detects real frames at a later slot, where the earlier fragments are still occupying the cells. Phantoms stitched from unrelated devices do exist, as Fig.~\ref{fig:phantom} shows, but they are rare on this codebook.
+
+This changes how the delivery gain in Table~\ref{tab:main} should be read. We added a duplicate-merging rule to headerless recovery that keeps only the earliest of the candidates with the same grid and sequence that start within one fragment of each other (\texttt{E40b}). With that rule, headerless recovery reaches exactly the delivery of \sys and the oracle at 200, 400 and 800 frames, with $D=16$ and $D=100$ (3 seeds). At 800 frames all three deliver 0.779 at $D=100$, and 0.643 at $D=16$, where plain headerless recovery delivers 0.183. At 1500 frames merging stays slightly below \sys, 0.094 against 0.104 at $D=16$ and 0.189 against 0.190 at $D=100$. Most of the delivery gain of \sys over headerless recovery without an attack therefore comes from removing duplicates, which a merging rule also does. \sys still differs from merging in two ways. It rejects the foreign candidates without a tuned merge window, and it is the only one of the two whose behavior under poisoning we measured.
+
+\subsection{Attack A: sequence-aware jamming}
+\label{sec:atka}
+Across both bands at 1000 and 3000 frames (\texttt{E24}), the sequence-aware jammer spends 683 to 777\,Hz$\cdot$s per packet denied, because its cost follows the victim's frame structure. Barrage spends 5{,}181 to 152{,}246\,Hz$\cdot$s because it must cover the whole channel. The advantage is 6.7$\times$ in EU868 at 3000 frames, 20.0$\times$ in EU868 at 1000 frames, 74.3$\times$ in US915 at 3000 frames and 222.9$\times$ in US915 at 1000 frames. The ratio is largest where the band is wide and the load is light, since barrage must then cover more spectrum to deny the same packets. In the demo run, the jammer drives delivery from 0.989 to 0 by jamming 9 of 13 fragments of every frame. The attack is not new in kind, since follower jamming of hopping radios is decades old~\cite{felstead1998follower}. The cleartext identifier removes the need for a wideband receiver that reacts within one dwell.
+
+\subsection{Attack B: occupancy poisoning}
+\label{sec:atkb}
+The attacker injects 1200 phantoms into a cell of 800 real frames. Table~\ref{tab:poison} sweeps the demodulator budget (\texttt{E36}, \texttt{E34}). Headerless recovery accepts the phantoms and loses 4.2\% and 4.4\% of its delivery at $D=32$ and 64 and 2.8\% at $D=100$, each with an interval that excludes zero. At $D=8$ and 16 its loss cannot be separated from zero, because it already fails on its own false detections. Early-Drop recovers much of that loss without an attack but still loses 9.3\% at $D=8$ under poisoning. \sys loses nothing at any budget, and at $D=8$ it delivers 0.360 against 0.101 for headerless recovery and 0.183 for Early-Drop. The attacker emits only 4.6 of each phantom's 16 hops itself.
+
+\begin{table}[t]
+\centering
+\caption{Delivery without and with 1200 injected phantoms, 800 frames, 10 matched seeds. Loss is the relative drop in delivery.}
+\label{tab:poison}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Receiver & $D$ & no attack & poisoned & loss (\%) & 95\% half-width \\
+\midrule
+Headerless & 8   & 0.101 & 0.104 & $-2.6$ & 5.6 \\
+Headerless & 32  & 0.312 & 0.299 & 4.2 & 1.8 \\
+Headerless & 64  & 0.529 & 0.505 & 4.4 & 1.0 \\
+Headerless & 100 & 0.686 & 0.667 & 2.8 & 0.9 \\
+Early-Drop & 8   & 0.183 & 0.166 & 9.3 & \textendash \\
+Early-Drop & 100 & 0.762 & 0.757 & 0.7 & \textendash \\
+\sys       & 8   & 0.360 & 0.360 & 0.0 & 0.1 \\
+\sys       & 100 & 0.767 & 0.767 & 0.0 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These losses are modest. Each of the driver's sequences visits 16 distinct subcarriers in a DR8 frame. The no-capture model also bars the attacker from busy cells, so it rarely completes a pattern at a load worth attacking. The demo's single seed at $D=32$ shows a 7.4\% loss, inside the seed spread of the 10-seed result.
+
+\subsection{Separation of the trajectory test}
+\label{sec:sep}
+Fig.~\ref{fig:sep} checks Proposition~1 (\texttt{E3}). With $\sigma_f = 20$\,Hz and a device offset spread of $\sigma_W = 5011$\,Hz, the predicted mean residuals at DR8 are 18.7\,Hz for a genuine frame and 4688\,Hz for a mixture, and we measure 18.3\,Hz and 4606\,Hz. The predicted ratio is 251$\times$ and the measured ratio 252$\times$. At DR9, with $H=9$, the measured ratio is 256$\times$, which confirms that the ratio does not depend on $H$. The 95th percentile of genuine residuals (24.3\,Hz) lies far below the 5th percentile of mixtures (3513\,Hz), so the gate at 60\,Hz keeps every genuine frame and rejects every mixture in this test. The ratio falls as $\sigma_f$ grows: 50$\times$ at 100\,Hz and 5$\times$ at 1000\,Hz.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/3_separation.png}
+\caption{Line-fit residuals of genuine frames and stitched candidates at DR8, $\sigma_f=20$\,Hz (demo step 6). The measured separation is 247$\times$ against 243$\times$ predicted by Proposition~1 for this seed.}
+\label{fig:sep}
+\end{figure}
+
+\subsection{When the trajectory test is needed}
+\label{sec:sib}
+The fit matters on a codebook whose sequences are cyclic shifts of one another. There, a frame that loses its first hop matches a shifted sequence whose every onset is real, so the onset test accepts it and only a physical test rejects it. Our first codebook implementation has 6147 such shifted matches on the 35-subcarrier grid, and Semtech's codebook has none (\texttt{E29}). On the shifted codebook at 1500 frames, \sys leaves 228 false detections under poisoning and \sysf cuts them to 27 (\texttt{E33}). It gains delivery where the budget binds, $+0.0095\pm0.0032$ at $D=16$ and $+0.0117\pm0.0029$ at $D=32$. These numbers hold whether the attacker's bursts carry independent offsets or share one radio's offset and drift.
+
+\subsection{The coherent-forging boundary}
+Fig.~\ref{fig:boundary} shows the limit described in Section~\ref{sec:boundary} with two concrete phantoms. The borrowed phantom of Fig.~\ref{fig:phantom} has onsets at 2 of 16 hops and a residual of 2881\,Hz, so both tests reject it. A phantom that one radio transmits at all 16 hops has onsets at 16 of 16 and a residual of 19.9\,Hz, so both tests accept it. Our network simulator places injected bursts only on free cells, so every phantom it builds in Section~\ref{sec:atkb} still borrows. The demo therefore shows a fully forged phantom one at a time.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/4_boundary.png}
+\caption{Measured offsets of a borrowed phantom (11 devices, rejected) and a phantom forged entirely by one radio (accepted), with their line fits (demo step 8).}
+\label{fig:boundary}
+\end{figure}
+
+\subsection{Robustness checks}
+\label{sec:robust}
+Three modeling choices could affect these results, so we tested each one.
+
+The zero false detections of \sys use exact onset matching in 17.07\,ms slots. Widening every onset by one slot in each direction gives 1599 false detections at 800 frames (\texttt{E26}). The classification of Section~\ref{sec:alias} shows that all 1599 are self-aliases and none is foreign (\texttt{E40a}), so a duplicate-merging rule removes them.
+
+The no-capture model makes delivery a lower bound and bars the attacker from busy cells. With a capture margin of 6, 3 or 0\,dB (\texttt{E31}), legacy delivery at 800 frames rises from 0.480 to 0.813 and headerless recovery from 0.692 to 0.844. The poisoning loss moves only from 2.8\% to 3.4\%. \sys still reports no false detection, because capture changes which bursts decode but not which cells are occupied.
+
+Under capture, a stronger burst that is still running can hide the start of a weaker one. If such onsets are not seen, strict \sys falls from the ideal 0.654 to 0.073 (\texttt{E44}, 800 frames, 3 seeds). We changed the rule to count a hop when its onset is seen or its channel is already occupied, while still requiring at least 8 hops with a real onset. This experiment uses a 24-byte payload, so a frame has 17 hop positions. This variant delivers 0.652 against the ideal 0.654 with no false detection, and it stays within 0.004 of the ideal at capture margins of 6, 3 and 0\,dB.
+
+\section{Limitations and Unsuccessful Approaches}
+\label{sec:lim}
+All results come from simulation. We did not validate \sys on radio hardware in this project. Per-burst onset and offset estimates are therefore modeled rather than measured, and the 20\,Hz value of $\sigma_f$ is an assumption. Proposition~1 predicts how the separation shrinks as $\sigma_f$ grows (Section~\ref{sec:sep}), but a real receiver may also have biases that the model does not include.
+
+Our headerless baseline is weaker than the published one. At the setup that Fraire et al. report, 2000 frames at DR9 over 1000 fragment slots, our legacy receiver reaches 0.016 against their 0.01, which agrees. Our headerless receiver reaches 0.069 against their 0.30, a gain over legacy of 4.4$\times$ against their 30$\times$. Generating 512 random sequences per run, as they describe, gives 0.065, so the sequence set does not explain the gap (\texttt{E30}, \texttt{E35}). We could not identify which modeling difference does, and the gap exceeds some of the margins we report.
+
+The trajectory test brings no gain on the standard codebook (Section~\ref{sec:cap}). It helps only on a codebook with shifted sequences, and even there the gain is below the 100 to 1000 demodulator range that the literature assumes. Neither test stops a phantom that one radio forges entirely, and the network-scale simulator cannot model that attacker. Stopping it before it takes a demodulator needs evidence that a single antenna does not have, such as an antenna array or correlation across satellite passes.
+
+Several approaches did not work, and we report them because they changed our results.
+\begin{itemize}
+\item \textit{The first codebook implementation.} We first implemented the hopping sequences from a paper's prose description. That construction masked its 6-bit register in a way that removed the leading term of its polynomials, and it matched Semtech's driver on 0 of 378 sequences. Some of its sequences visit only 3 subcarriers in a 16-hop frame. On it, poisoning cost headerless recovery 53\% of its delivery, and its false-detection count at 2500 frames was 3.8$\times$ too high. After we ported the driver's construction, the poisoning loss became 2.8 to 4.4\%. Since then we check every component shared with a transmitter against the reference code.
+\item \textit{The trajectory test as the main contribution.} Our initial design placed the trajectory fit first and restricted candidate starts to observed onsets only in our own receiver. When we gave the baseline the same code path, the onset restriction produced all of the delivery gain and the fit none. We then made the onset test a separate stage and reported both.
+\item \textit{An attacker with independent offsets.} Our first poisoning model gave every injected burst an independent offset, which models many uncoordinated interferers rather than one radio. We added a one-radio model (\texttt{E33}) and report results for both models.
+\item \textit{Self-aliases counted as phantoms.} The false-detection counts in Table~\ref{tab:main}, and in our presentation, count every repeated detection of a real frame. Section~\ref{sec:alias} reports the breakdown and the duplicate-merging baseline, which we found during final verification.
+\item \textit{An ordered-borrowing attacker.} We tried to search for attacker strategies that order borrowed bursts by frequency to imitate a Doppler line. Every search objective we tried converged to shadowing a real transmission, so we report no rate for this attacker.
+\end{itemize}
+
+\section{Contributions of Each Member}
+\label{sec:contrib}
+\textit{Md Ashikul Haque} built the threat model and both attacks: the sequence-aware jammer with its barrage comparison, and the occupancy-poisoning attacker.
+
+\textit{[Member 2]} built the onset test and the trajectory test and the analysis behind Proposition~1.
+
+\textit{[Member 3]} built the baseline receivers, ported Semtech's driver codebook, and wrote the experiment scripts and the demo.
+
+\section{Conclusion}
+\label{sec:concl}
+Headerless LR-FHSS recovery accepts any hop pattern whose cells are busy, and nothing checks that one device sent it. We showed that the public, cleartext hopping sequence enables a jammer that is 7 to 223$\times$ cheaper than barrage and a poisoning attack that costs headerless recovery 2.8 to 4.4\% of its delivery. \sys requires a burst onset at every hop position. In simulation on Semtech's codebook it reports no false detection, reaches the oracle bound and loses nothing under poisoning, with no change at the devices. A duplicate-merging rule matches its delivery without an attack, and neither \sys nor its trajectory test stops a phantom that one radio forges entirely. The code, the demo, the reference results and a Docker environment are at \repo.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

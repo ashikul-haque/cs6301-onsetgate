@@ -1,0 +1,7 @@
+# Simulation and demo (required). Versions are the ones the reference results were produced with.
+numpy==2.0.2
+matplotlib==3.9.4
+# Video rebuild only (optional): demo/make_video.py
+Pillow==11.1.0
+imageio==2.37.0
+imageio-ffmpeg==0.6.0

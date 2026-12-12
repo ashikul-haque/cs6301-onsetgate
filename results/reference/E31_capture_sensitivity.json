@@ -1,0 +1,27 @@
+{
+ "none": {
+  "legacy": 0.4804166666666667,
+  "hdr": 0.6916666666666668,
+  "fp_onset": 0.0,
+  "poison_loss_pct": 2.771084337349413
+ },
+ "6 dB": {
+  "legacy": 0.5366666666666666,
+  "hdr": 0.7266666666666666,
+  "fp_onset": 0.0,
+  "poison_loss_pct": 3.1536697247706313
+ },
+ "3 dB": {
+  "legacy": 0.6525,
+  "hdr": 0.7795833333333334,
+  "fp_onset": 0.0,
+  "poison_loss_pct": 3.4206306787814076
+ },
+ "0 dB": {
+  "legacy": 0.8133333333333334,
+  "hdr": 0.84375,
+  "fp_onset": 0.0,
+  "poison_loss_pct": 3.407407407407401
+ },
+ "_note": "E1.recover takes no capture argument, so the onset delivery column was not comparable across rows and has been dropped. FP_onset is comparable: capture changes whether a burst decodes, not which cells are occupied, and the onset predicate reads occupancy and onsets."
+}

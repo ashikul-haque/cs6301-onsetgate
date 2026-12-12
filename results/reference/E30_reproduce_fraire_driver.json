@@ -1,0 +1,15 @@
+{
+ "codebook": "driver",
+ "sequences": 384,
+ "published_target": {
+  "legacy": 0.01,
+  "heuristic": 0.3,
+  "source": "Fraire et al., EWSN 2023, Sec 5.2"
+ },
+ "runs": {
+  "DR9_P10_2000": {
+   "legacy": 0.015666666666666666,
+   "headerless": 0.06883333333333334
+  }
+ }
+}

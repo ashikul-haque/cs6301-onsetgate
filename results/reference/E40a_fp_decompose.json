@@ -1,0 +1,42 @@
+{
+ "200|headerless": {
+  "true": 200.0,
+  "self_alias": 1000.0,
+  "foreign": 0.0
+ },
+ "200|onset+/-0": {
+  "true": 200.0,
+  "self_alias": 0.0,
+  "foreign": 0.0
+ },
+ "200|onset+/-1": {
+  "true": 200.0,
+  "self_alias": 400.0,
+  "foreign": 0.0
+ },
+ "200|onset+/-2": {
+  "true": 200.0,
+  "self_alias": 800.0,
+  "foreign": 0.0
+ },
+ "800|headerless": {
+  "true": 800.0,
+  "self_alias": 3993.0,
+  "foreign": 3.6666666666666665
+ },
+ "800|onset+/-0": {
+  "true": 800.0,
+  "self_alias": 0.0,
+  "foreign": 0.0
+ },
+ "800|onset+/-1": {
+  "true": 800.0,
+  "self_alias": 1599.0,
+  "foreign": 0.0
+ },
+ "800|onset+/-2": {
+  "true": 800.0,
+  "self_alias": 3196.0,
+  "foreign": 0.3333333333333333
+ }
+}

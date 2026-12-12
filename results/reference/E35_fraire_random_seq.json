@@ -1,0 +1,26 @@
+{
+ "P10_nf2000": {
+  "legacy": 0.0164,
+  "headerless": 0.06520000000000001,
+  "P": 10,
+  "n_frames": 2000
+ },
+ "P30_nf2000": {
+  "legacy": 0.0,
+  "headerless": 0.0,
+  "P": 30,
+  "n_frames": 2000
+ },
+ "P50_nf2000": {
+  "legacy": 0.0,
+  "headerless": 0.0,
+  "P": 50,
+  "n_frames": 2000
+ },
+ "P90_nf2000": {
+  "legacy": 0.0,
+  "headerless": 0.0,
+  "P": 90,
+  "n_frames": 2000
+ }
+}

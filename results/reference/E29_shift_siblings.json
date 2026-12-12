@@ -1,0 +1,18 @@
+{
+ "testbed_35": {
+  "sequences": 378,
+  "shifted_matches": 6147
+ },
+ "driver_35": {
+  "sequences": 384,
+  "shifted_matches": 0
+ },
+ "testbed_60": {
+  "sequences": 378,
+  "shifted_matches": 6135
+ },
+ "driver_60": {
+  "sequences": 384,
+  "shifted_matches": 0
+ }
+}
