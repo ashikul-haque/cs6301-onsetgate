@@ -90,8 +90,8 @@ together take about 1.5 hours run one after another.
 | E44 | `E44_capture.py` | VII-I | onsets hidden under capture; onset-or-occupied rule | 1 min |
 | E27 | `E27_codebook_crossover.py` | VII-G | fit on shifted vs Semtech codebook, 1500 frames, 10 seeds | RUNTIME_E27 |
 | E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 150 Hz | RUNTIME_E18 |
-| E30 | `E30_reproduce_fraire.py` | VIII | our baseline at the published operating point | 1 s |
-| E35 | `E35_fraire_random_seq.py` | VIII | same, with 512 random sequences per run | RUNTIME_E35 |
+| E30 | `E30_reproduce_fraire.py` | IX | our baseline at the published operating point | 1 s |
+| E35 | `E35_fraire_random_seq.py` | IX | same, with 512 random sequences per run | RUNTIME_E35 |
 
 `scripts/reproduce_results.sh` with no arguments runs all of them in this order; give names to run
 a subset. Logs go to `results/reproduced/<script>.log`. The script docstrings record why each
@@ -164,4 +164,4 @@ The other report figures are copies of the demo output in `results/reference/dem
 
 ## 8. Hardware
 
-None. All results are from simulation; radio-hardware validation is future work (report Section IX).
+None. All results are from simulation; radio-hardware validation is future work (report Section X).

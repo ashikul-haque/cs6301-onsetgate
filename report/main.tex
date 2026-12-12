@@ -64,11 +64,11 @@ We met all five goals in simulation, and the project makes the following contrib
 \end{itemize}
 This project does not defend against the jamming attack, and it does not include experiments on radio hardware, which Section~\ref{sec:future} lists as future work.
 
-The rest of the report is organized as follows. Section~\ref{sec:bg} gives the background on LR-FHSS, and Section~\ref{sec:related} reviews related work. Section~\ref{sec:threat} presents the threat model and the two attacks. Section~\ref{sec:design} presents \sys and \sysf. Section~\ref{sec:impl} describes the implementation and the repository. Section~\ref{sec:eval} presents and analyzes the results. Section~\ref{sec:lim} discusses limitations and the approaches that did not work, Section~\ref{sec:future} describes future work, and Section~\ref{sec:contrib} lists each member's contributions.
+The rest of the report is organized as follows. Section~\ref{sec:bg} gives the background on LR-FHSS, and Section~\ref{sec:related} reviews related work. Section~\ref{sec:threat} presents the threat model and the two attacks. Section~\ref{sec:design} presents \sys and \sysf. Section~\ref{sec:impl} describes the implementation and the repository. Section~\ref{sec:eval} presents and analyzes the results, and Section~\ref{sec:disc} discusses how they carry over to real devices and how an attacker could adapt. Section~\ref{sec:lim} discusses limitations and the approaches that did not work, Section~\ref{sec:future} describes future work, and Section~\ref{sec:contrib} lists each member's contributions.
 
 \section{Background: LR-FHSS}
 \label{sec:bg}
-An LR-FHSS device transmits within an operating channel of 137\,kHz in EU868 or 1523\,kHz in US915, which is divided into subcarriers of $500\,\mathrm{kHz}/1024 = 488.28125$\,Hz, grouped in grids of 35 or 60~\cite{boquet2021lrfhss,maldonado2025sequences}. A frame consists of header copies of 233.472\,ms followed by payload fragments of 102.4\,ms. At DR8 a device sends three header copies and, for a 22-byte payload, $P=13$ fragments at coding rate $1/3$, so a frame occupies $H=16$ hop positions and lasts about 2.1\,s.
+An LR-FHSS device transmits within an operating channel of 137\,kHz in EU868 or 1523\,kHz in US915, which is divided into subcarriers of $500\,\mathrm{kHz}/1024 = 488.28125$\,Hz, grouped in grids of 35 or 60~\cite{boquet2021lrfhss,maldonado2025sequences}. A frame consists of header copies of 233.472\,ms followed by payload fragments of 102.4\,ms. At DR8 a device sends three header copies and, for a 22-byte payload, $P=13$ fragments at coding rate $1/3$, so a frame occupies $H=16$ hop positions and lasts about 2.0\,s.
 
 The positions follow a hopping sequence produced by a Galois linear-feedback shift register (LFSR). A 9-bit identifier selects its polynomial and seed, which gives 384 sequences on both grid sizes~\cite{semtech_driver}. Device and gateway know all of them in advance, and the identifier is written into header bytes 2 and 3 in the clear.
 
@@ -311,6 +311,38 @@ The zero false detections of \sys use exact onset matching in 17.07\,ms slots. W
 The no-capture model makes delivery a lower bound and bars the attacker from busy cells. With a capture margin of 6, 3 or 0\,dB (\texttt{E31}), legacy delivery at 800 frames rises from 0.480 to 0.813 and headerless recovery from 0.692 to 0.844. The poisoning loss moves only from 2.8\% to 3.4\%. \sys still reports no false detection, because capture changes which bursts decode but not which cells are occupied.
 
 Under capture, a stronger burst that is still running can hide the start of a weaker one. If such onsets are not seen, strict \sys falls from the ideal 0.654 to 0.073 (\texttt{E44}, 800 frames, 3 seeds). We changed the rule to count a hop when its onset is seen or its channel is already occupied, while still requiring at least 8 hops with a real onset. This experiment uses a 24-byte payload, so a frame has 17 hop positions. This variant delivers 0.652 against the ideal 0.654 with no false detection, and it stays within 0.004 of the ideal at capture margins of 6, 3 and 0\,dB.
+
+\section{Discussion}
+\label{sec:disc}
+This section answers two questions raised in class: how the results would carry over to real devices, and how an attacker who knows about the detector could adapt. The answers combine our measurements with analysis, and we say which is which.
+
+\subsection{From simulation to real devices}
+\label{sec:real}
+Four parts of the simulation differ from a real gateway, and each one has a measurement that bounds its effect.
+
+The first is the codebook. Our results use a port of the hop-sequence generator in Semtech's reference driver~\cite{semtech_driver}, which real SX126x devices run, so the codebook structure carries over directly. This matters because the codebook decides whether the trajectory test is needed at all (Section~\ref{sec:sib}). Semtech's codebook has no cyclic-shift matches, and a codebook with them leaves 137 false detections after the onset test.
+
+The second is onset timing. The simulator quantizes time to 17.07\,ms slots and requires an exact onset match, while a real burst detector estimates each start with some error and needs a tolerance window. Widening the match to $\pm1$ and $\pm2$ slots ($\pm17$ and $\pm34$\,ms) adds 1599 and 3196 false candidates at 800 frames. All of them are self-aliases of real frames, which duplicate merging removes, and on average only 0.3 per window is foreign (\texttt{E26}, \texttt{E40a}). A real receiver whose onset error stays within a few tens of milliseconds should therefore keep the result, provided it merges duplicates. Quantization also makes onset coincidences more likely than in continuous time, so the simulator understates how rarely unrelated bursts line up.
+
+The third is overlap at the antenna, where a real receiver can miss the start of a weak burst under a stronger burst that is still running. If such onsets are hidden, strict \sys falls from 0.654 to 0.073 in delivery (\texttt{E44}). Counting a hop when its onset is seen or its channel is already occupied, with at least 8 real onsets, restores 0.652 with no false detection, so a deployed receiver needs this relaxed rule. Capture changes which bursts decode but not which cells are occupied, so \sys still reports no false detection at capture margins of 6, 3 and 0\,dB (\texttt{E31}).
+
+The fourth is the offset estimate, for which we assume $\sigma_f = 20$\,Hz. Proposition~1 predicts a separation of $\sigma_W/\sigma_f$, which is 251$\times$ at 20\,Hz, 50$\times$ at 100\,Hz and 5$\times$ at 1000\,Hz. On the codebook with shifted sequences, the fit still cuts false detections by 3.7$\times$ at $\sigma_f = 400$\,Hz and 1500 frames, against 5.4$\times$ at 20\,Hz, and delivery does not change (\texttt{E18}). The onset test does not use the offset at all, so its results on Semtech's codebook do not depend on $\sigma_f$.
+
+Absolute delivery numbers carry over less well than these comparisons. Our headerless baseline reaches a quarter of the published gain (Section~\ref{sec:lim}), and the demodulator budget of a real satellite is not public. We therefore expect the relative results, zero false detections and no loss under poisoning, to carry over more reliably than the delivery values themselves. Over-the-air validation (Section~\ref{sec:future}) is how we would test this.
+
+\subsection{An attacker who knows the detector}
+\label{sec:adaptive}
+An attacker who knows that the gateway runs \sys can adapt in four ways.
+
+The first is to time its own bursts. The onset test is not an identity test, because an attacker chooses when it transmits. However, cheap poisoning works by borrowing bursts from real devices, and those bursts almost never start at the candidate's hop times. The borrowed phantom in Fig.~\ref{fig:phantom} has onsets at only 2 of 16 hops. To pass the strict test, the attacker must transmit a burst that starts at every hop without a real onset. Its cost then rises from the 4.6 hops per phantom it emits against headerless recovery toward a full frame. The relaxed rule of Section~\ref{sec:real} lowers this to at least 8 hops with the attacker's own onsets. We did not evaluate an attacker tuned to the relaxed rule.
+
+The second is coherent forging, which defeats both tests by design. A phantom transmitted entirely by one radio passes the onset test and the fit (Fig.~\ref{fig:boundary}). Each phantom costs 1.33\,s of fragment airtime at DR8 and holds a demodulator for a frame span of about 2.0\,s. By our arithmetic, keeping all 100 demodulators busy therefore takes about 65 concurrent narrowband bursts, which a wideband software-defined radio can produce. The header checksum rejects these phantoms only after decoding. Stopping them needs evidence beyond one antenna, which is future work.
+
+The third is to imitate a Doppler line while still borrowing. An attacker can choose borrowed bursts whose offsets rise across the hops, so that part of the mixture looks like a slope. Proposition~1 assumes accidental mixtures, so its margin is an upper bound against this attacker. Every search for such a strategy that we tried converged to shadowing a real transmission, so we report no rate for it.
+
+The fourth is to switch attacks. \sys does not affect Attack A, which jams real fragments of real frames and stays 7 to 223$\times$ cheaper than barrage. An attacker facing \sys therefore keeps jamming as an option, and this project does not defend against it.
+
+In summary, an attacker who knows the detector cannot keep poisoning cheap. It must either pay close to a full frame of airtime per phantom or jam real frames instead.
 
 \section{Limitations and Unsuccessful Approaches}
 \label{sec:lim}
