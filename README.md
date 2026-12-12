@@ -1,7 +1,7 @@
 # OnsetGate: Securing Headerless Frame Recovery in Satellite IoT
 
 CS 6301.002 final project, Fall 2026.
-Group: Md Ashikul Haque ([NetID]), [Member 2] ([NetID]), [Member 3] ([NetID]).
+Group: Md Ashikul Haque ([NetID]), Josh Mckone ([NetID]), Sahas Sharma ([NetID]).
 
 LR-FHSS gateways recover frames that lost every header by searching the public set of 384
 hopping sequences for a hop pattern whose subcarriers are all busy. Nothing checks that one device
@@ -10,7 +10,8 @@ sequence (sequence-aware jamming and occupancy poisoning), our defense (OnsetGat
 OnsetGate+fit), the 8-step demo we presented, and every experiment behind the report.
 
 The report is [`report/report.pdf`](report/report.pdf). Everything runs in simulation: **no radio
-hardware is needed.**
+hardware is needed.** Over-the-air validation is future work, and the project does not include a
+defense against the jamming attack (Attack A); it measures that attack only.
 
 ## 1. Quick start with Docker (recommended)
 
@@ -33,6 +34,11 @@ Comparing out/results.json with results/reference/demo/results.json:
 
 The four figures, `results.json` and the log are then in `./out/`.
 
+If `./out/` stays empty although the comparison printed `MATCH`, Docker could not share that folder
+with its VM. Docker Desktop and colima share only some folders by default (colima shares your home
+directory), so clone the repository somewhere under your home directory, or add the folder in
+Docker's file-sharing settings.
+
 To rerun experiments in the container (see Section 3 for names and run times):
 
 ```bash
@@ -53,7 +59,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 PYTHON=.venv/bin/python scripts/run_demo.sh            # the 8-step demo, writes demo/out/
 PYTHON=.venv/bin/python scripts/run_demo.sh --video    # also rebuilds demo/out/demo_video.mp4
-PYTHON=.venv/bin/python scripts/reproduce_results.sh   # every experiment (several hours, see below)
+PYTHON=.venv/bin/python scripts/reproduce_results.sh   # every experiment (about 1.5 hours, see below)
 ```
 
 `requirements.txt` pins the versions that produced the reference results (NumPy 2.0.2,
@@ -63,26 +69,29 @@ change the last digits, in which case `compare_results.py` reports the differing
 ## 3. What reproduces what
 
 All experiments use Semtech's reference-driver codebook (`LRFHSS_CODEBOOK=driver`, which the
-scripts set) and fixed seeds. Run times are single-core on an Apple M-series laptop; the Docker
-image on the same machine takes about the same.
+scripts set) and fixed seeds. Run times were measured on an Apple M-series laptop with several experiments running at once, so a
+lone run is somewhat faster; the Docker image on the same machine takes about the same. All of them
+together take about 1.5 hours run one after another.
 
 | Name | Script (`sim/`) | Report | What it measures | Run time |
 |---|---|---|---|---|
 | demo | `../demo/run_demo.py` | Figs. 1, 3, 4, 5 | the 8 presentation steps, one seed | 40 s |
-| E3 | `E3_separation_model.py` | VI-F, Prop. 1 | predicted vs measured fit separation | 1 s |
-| E23 | `E23_driver_main.py` | Table III | delivery and false detections, 200 to 2500 frames, 10 seeds | RUNTIME_E23 |
-| E24 | `E24_jamming_matched.py` | VI-D | Attack A vs barrage, EU868 and US915 | RUNTIME_E24 |
-| E26 | `E26_onset_tolerance.py` | VI-I | onset matching widened by 1 and 2 slots | RUNTIME_E26 |
-| E29 | `E29_shift_siblings.py` | VI-G | shifted-sequence matches in two codebooks | RUNTIME_E29 |
-| E31 | `E31_capture_sensitivity.py` | VI-I | capture margins 6, 3, 0 dB | RUNTIME_E31 |
-| E33 | `E33_single_radio_adversary.py` | VI-G | fit on a codebook with shifted sequences, one-radio attacker | RUNTIME_E33 |
-| E34 | `E34_earlydrop_baseline.py` | Table IV | Early-Drop under poisoning | RUNTIME_E34 |
-| E36 | `E36_poison_budget_matched.py` | Table IV | poisoning vs demodulator budget, 10 seeds | RUNTIME_E36 |
-| E40a | `E40a_fp_decompose.py` | VI-C | self-alias vs foreign false detections | RUNTIME_E40a |
-| E40b | `E40b_nms_baseline.py` | VI-C | headerless recovery with duplicate merging | RUNTIME_E40b |
-| E44 | `E44_capture.py` | VI-I | onsets hidden under capture; onset-or-occupied rule | RUNTIME_E44 |
-| E30 | `E30_reproduce_fraire.py` | VII | our baseline at the published operating point | RUNTIME_E30 |
-| E35 | `E35_fraire_random_seq.py` | VII | same, with 512 random sequences per run | RUNTIME_E35 |
+| E3 | `E3_separation_model.py` | VII-F, Prop. 1 | predicted vs measured fit separation | 1 s |
+| E23 | `E23_driver_main.py` | Table III | delivery and false detections, 200 to 2500 frames, 10 seeds | 15 min |
+| E24 | `E24_jamming_matched.py` | VII-D | Attack A vs barrage, EU868 and US915 | 2 min |
+| E26 | `E26_onset_tolerance.py` | VII-I | onset matching widened by 1 and 2 slots | 2.5 min |
+| E29 | `E29_shift_siblings.py` | VII-G | shifted-sequence matches in two codebooks | 1 s |
+| E31 | `E31_capture_sensitivity.py` | VII-I | capture margins 6, 3, 0 dB | 45 s |
+| E33 | `E33_single_radio_adversary.py` | VII-G | fit on a codebook with shifted sequences, one-radio attacker | 21 min |
+| E34 | `E34_earlydrop_baseline.py` | Table IV | Early-Drop under poisoning | 3 min |
+| E36 | `E36_poison_budget_matched.py` | Table IV | poisoning vs demodulator budget, 10 seeds | 7 min |
+| E40a | `E40a_fp_decompose.py` | VII-C | self-alias vs foreign false detections | 30 s |
+| E40b | `E40b_nms_baseline.py` | VII-C | headerless recovery with duplicate merging | 1 min |
+| E44 | `E44_capture.py` | VII-I | onsets hidden under capture; onset-or-occupied rule | 1 min |
+| E27 | `E27_codebook_crossover.py` | VII-G | fit on shifted vs Semtech codebook, 1500 frames, 10 seeds | RUNTIME_E27 |
+| E18 | `E18_sigmaf_falsepos.py` | VII-G | fit at sigma_f from 20 to 150 Hz | RUNTIME_E18 |
+| E30 | `E30_reproduce_fraire.py` | VIII | our baseline at the published operating point | 1 s |
+| E35 | `E35_fraire_random_seq.py` | VIII | same, with 512 random sequences per run | RUNTIME_E35 |
 
 `scripts/reproduce_results.sh` with no arguments runs all of them in this order; give names to run
 a subset. Logs go to `results/reproduced/<script>.log`. The script docstrings record why each
@@ -125,7 +134,7 @@ Dockerfile           the demo environment
 
 `--quick` halves the loads (about 15 s); its numbers will not match the reference.
 
-Note for reading step 1: Section VI-C of the report shows that almost all of the false candidates
+Note for reading step 1: Section VII-C of the report shows that almost all of the false candidates
 in steps 1 and 5 are the same real frame matched again at a later slot, and that a duplicate-merging
 rule gives headerless recovery the same delivery as OnsetGate without an attack. The demo prints the
 counts without that breakdown; `E40a` and `E40b` produce it.
@@ -155,4 +164,4 @@ The other report figures are copies of the demo output in `results/reference/dem
 
 ## 8. Hardware
 
-None. All results are from simulation; the report states this as a limitation (Section VII).
+None. All results are from simulation; radio-hardware validation is future work (report Section IX).

@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="${PYTHON:-python3}"
 export LRFHSS_CODEBOOK=driver          # the Semtech reference driver's 384 hop sequences
 export MPLBACKEND=Agg
-ALL="E3 E23 E24 E26 E29 E31 E33 E34 E36 E40a E40b E44 E30 E35"
+ALL="E3 E23 E24 E26 E29 E31 E33 E34 E36 E40a E40b E44 E30 E35 E27 E18"
 
 script_of() {
   case "$1" in
@@ -28,6 +28,8 @@ script_of() {
     E44)  echo "E44_capture E44_capture_m8" ;;
     E30)  echo "E30_reproduce_fraire E30_reproduce_fraire_driver" ;;
     E35)  echo "E35_fraire_random_seq E35_fraire_random_seq" ;;
+    E27)  echo "E27_codebook_crossover E27_codebook_crossover" ;;
+    E18)  echo "E18_sigmaf_falsepos E18_sigmaf_falsepos" ;;
     *)    echo "unknown experiment '$1' (choose from: $ALL)" >&2; exit 2 ;;
   esac
 }

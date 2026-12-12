@@ -41,7 +41,10 @@ for cap in (None, 6.0, 3.0, 0.0):
     lbl = "none" if cap is None else f"{cap:.0f} dB"
     print(f"{lbl:>10} {np.mean(lg):>8.4f} {np.mean(hd):>8.4f} {np.mean(on):>8.4f} "
           f"{np.mean(fo):>7.1f} {loss:>11.1f}%   ({time.time()-t:.0f}s)", flush=True)
-    out[lbl] = dict(legacy=float(np.mean(lg)), hdr=float(np.mean(hd)), onset=float(np.mean(on)),
+    out[lbl] = dict(legacy=float(np.mean(lg)), hdr=float(np.mean(hd)),
                     fp_onset=float(np.mean(fo)), poison_loss_pct=float(loss))
+out["_note"] = ("E1.recover takes no capture argument, so the onset delivery column was not comparable across "
+                "rows and has been dropped. FP_onset is comparable: capture changes whether a burst decodes, not "
+                "which cells are occupied, and the onset predicate reads occupancy and onsets.")
 json.dump(out, open("E31_capture_sensitivity.json", "w"), indent=1)
 print("\nwrote E31_capture_sensitivity.json", flush=True)

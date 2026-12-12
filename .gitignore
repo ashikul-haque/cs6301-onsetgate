@@ -10,3 +10,4 @@ report/*.blg
 report/*.out
 report/build.log
 report/main.pdf
+SUBMISSION_EMAIL.txt

@@ -1,0 +1,74 @@
+{
+ "testbed_benign_D16": {
+  "onset": 0.11420000000000001,
+  "sig": 0.1192,
+  "diff": 0.005,
+  "hw": 0.002585192724386756,
+  "fp_onset": 136.6,
+  "fp_sig": 26.3,
+  "verdict": "SIGNIFICANT"
+ },
+ "testbed_benign_D32": {
+  "onset": 0.1982,
+  "sig": 0.20306666666666665,
+  "diff": 0.004866666666666672,
+  "hw": 0.0025537247706917147,
+  "fp_onset": 136.6,
+  "fp_sig": 26.3,
+  "verdict": "SIGNIFICANT"
+ },
+ "testbed_attackB_D16": {
+  "onset": 0.10973333333333332,
+  "sig": 0.1192,
+  "diff": 0.009466666666666667,
+  "hw": 0.0032405435044826104,
+  "fp_onset": 228.0,
+  "fp_sig": 26.9,
+  "verdict": "SIGNIFICANT"
+ },
+ "testbed_attackB_D32": {
+  "onset": 0.1914,
+  "sig": 0.20293333333333333,
+  "diff": 0.011533333333333335,
+  "hw": 0.0027719685391833396,
+  "fp_onset": 228.0,
+  "fp_sig": 26.9,
+  "verdict": "SIGNIFICANT"
+ },
+ "driver_benign_D16": {
+  "onset": 0.10600000000000001,
+  "sig": 0.10640000000000001,
+  "diff": 0.0003999999999999976,
+  "hw": 0.0030757285705991662,
+  "fp_onset": 0.0,
+  "fp_sig": 0.0,
+  "verdict": "spans zero"
+ },
+ "driver_benign_D32": {
+  "onset": 0.17706666666666665,
+  "sig": 0.17440000000000003,
+  "diff": -0.002666666666666667,
+  "hw": 0.0015895715705113015,
+  "fp_onset": 0.0,
+  "fp_sig": 0.0,
+  "verdict": "SIGNIFICANT"
+ },
+ "driver_attackB_D16": {
+  "onset": 0.10600000000000001,
+  "sig": 0.10640000000000001,
+  "diff": 0.0003999999999999976,
+  "hw": 0.0030757285705991662,
+  "fp_onset": 0.0,
+  "fp_sig": 0.0,
+  "verdict": "spans zero"
+ },
+ "driver_attackB_D32": {
+  "onset": 0.17706666666666665,
+  "sig": 0.17440000000000003,
+  "diff": -0.002666666666666667,
+  "hw": 0.0015895715705113015,
+  "fp_onset": 0.0,
+  "fp_sig": 0.0,
+  "verdict": "SIGNIFICANT"
+ }
+}
