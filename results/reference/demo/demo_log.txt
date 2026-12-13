@@ -1,6 +1,6 @@
 
 ==============================================================================
-[   0.0s] STEP 1. A congested LR-FHSS cell: 800 devices, one 35-subcarrier grid, DR8, 102.4 s
+[   0.0s] STEP 1. A congested LR-FHSS network: 800 devices, one 35-subcarrier grid, DR8, 102.4 s
 ==============================================================================
 [   0.1s] codebook: 384 public hopping sequences from Semtech's reference driver
 [   0.1s] each frame: 3 header copies + 13 fragments; decodes with 1 header and 5 of 13 fragments
@@ -14,7 +14,7 @@
 ==============================================================================
 [   0.4s] STEP 2. Who sent that fragment? Tracing one phantom back to the devices that filled it
 ==============================================================================
-[   0.4s] phantom candidate: start slot 158, sequence 217; all 16 hop cells are busy
+[   0.4s] phantom candidate: start slot 158, sequence 217; all 16 hop positions are busy
 [   0.4s]   hop  1: subcarrier 25  <- device  690  (still running from earlier)
 [   0.4s]   hop  2: subcarrier 24  <- device  151  (began here)
 [   0.4s]   hop  3: subcarrier 14  <- device  718  (still running from earlier)
@@ -32,61 +32,61 @@
 [   0.4s]   hop 15: subcarrier 23  <- device  718  (still running from earlier)
 [   0.4s]   hop 16: subcarrier 11  <- device  171  (still running from earlier)
 [   0.4s] => the 'frame' is stitched from 11 different devices; no device ever sent it
-[   0.5s] figure written: out/1_phantom.png
+[   0.6s] figure written: out/1_phantom.png
 
 ==============================================================================
-[   0.5s] STEP 3. Attack A: sequence-aware jamming vs barrage (EU868, 8 grids x 35, 1000 frames)
+[   0.6s] STEP 3. Attack A: sequence-aware jamming vs barrage (EU868, 8 grids x 35, 1000 frames)
 ==============================================================================
-[   0.7s] surgical jammer reads each hop ID in cleartext and jams 9 of 13 fragments: delivery 0.989 -> 0.000
-[   0.7s] barrage jammer: sweeping its duty cycle until it does the same damage ...
-[   3.3s] barrage at duty 1.00: delivery 0.000
-[   3.3s] energy per packet denied: barrage 13,815 Hz*s   surgical 691 Hz*s
-[   3.3s] => sequence-aware jamming is 20x cheaper than barrage
+[   0.8s] surgical jammer reads each hop ID in cleartext and jams 9 of 13 fragments: delivery 0.989 -> 0.000
+[   0.8s] barrage jammer: sweeping its duty cycle until it does the same damage ...
+[   3.5s] barrage at duty 1.00: delivery 0.000
+[   3.5s] energy per packet denied: barrage 13,815 Hz*s   surgical 691 Hz*s
+[   3.5s] => sequence-aware jamming is 20x cheaper than barrage
 
 ==============================================================================
-[   3.3s] STEP 4. Attack B: occupancy poisoning, 800 real frames + 1200 phantoms, D = 32 demodulators
+[   3.5s] STEP 4. Attack B: occupancy poisoning, 800 real frames + 1200 phantoms, D = 32 demodulators
 ==============================================================================
-[   6.2s]  no attack: headerless delivery 0.321, false  3998 | OnsetGate delivery 0.774, false 0
-[  10.8s]   poisoned: headerless delivery 0.297, false  4358 | OnsetGate delivery 0.774, false 0  (attacker emitted 5554 bursts, 4.6 per phantom)
-[  10.8s] => poisoning costs headerless recovery 7.4% of its delivery; OnsetGate loses 0.0%
-[  10.8s]    (one seed; over 10 matched seeds the loss is 4.2% at D = 32, 2.8% at D = 100)
+[   6.4s]  no attack: headerless delivery 0.321, false  3998 | OnsetGate delivery 0.774, false 0
+[  11.1s]   poisoned: headerless delivery 0.297, false  4358 | OnsetGate delivery 0.774, false 0  (attacker emitted 5554 bursts, 4.6 per phantom)
+[  11.1s] => poisoning costs headerless recovery 7.4% of its delivery; OnsetGate loses 0.0%
+[  11.1s]    (one seed; over 10 matched seeds the loss is 4.2% at D = 32, 2.8% at D = 100)
 
 ==============================================================================
-[  10.8s] STEP 5. Defense: OnsetGate and OnsetGate+fit on the same cell, 100 demodulators
+[  11.1s] STEP 5. Defense: OnsetGate and OnsetGate+fit on the same traffic, 100 demodulators
 ==============================================================================
-[  13.7s] OnsetGate (each hop must hold a burst that BEGAN there): delivery 0.774, false 0
-[  24.6s] OnsetGate+fit (offsets must lie on one Doppler line):    delivery 0.760, false 0
-[  24.6s] headerless recovery: delivery 0.691, false 3998   |   oracle bound: 0.774
-[  24.6s] => the onset predicate removes every phantom, so OnsetGate reaches the oracle bound
-[  24.8s] figure written: out/2_defense.png
+[  14.0s] OnsetGate (each hop must hold a burst that BEGAN there): delivery 0.774, false 0
+[  25.2s] OnsetGate+fit (offsets must lie on one Doppler line):    delivery 0.760, false 0
+[  25.2s] headerless recovery: delivery 0.691, false 3998   |   oracle bound: 0.774
+[  25.2s] => the onset predicate removes every phantom, so OnsetGate reaches the oracle bound
+[  25.4s] figure written: out/2_defense.png
 
 ==============================================================================
-[  24.8s] STEP 6. Why the trajectory test can separate: one oscillator vs a stitched mixture
+[  25.4s] STEP 6. Why the trajectory test can separate: one oscillator vs a stitched mixture
 ==============================================================================
-[  24.8s] estimation error sigma_f = 20 Hz; device offset spread sigma_W = 4,862 Hz
-[  24.8s] mean residual: genuine 18.3 Hz, stitched 4,525 Hz
-[  24.8s] separation: predicted 243x (Proposition 1), measured 247x
-[  24.8s] gate at 3 sigma_f = 60 Hz: keeps 100% of genuine, rejects 100% of stitched
-[  24.9s] figure written: out/3_separation.png
+[  25.4s] estimation error sigma_f = 20 Hz; device offset spread sigma_W = 4,862 Hz
+[  25.4s] mean residual: genuine 18.3 Hz, stitched 4,525 Hz
+[  25.4s] separation: predicted 243x (Proposition 1), measured 247x
+[  25.4s] gate at 3 sigma_f = 60 Hz: keeps 100% of genuine, rejects 100% of stitched
+[  25.5s] figure written: out/3_separation.png
 
 ==============================================================================
-[  24.9s] STEP 7. Where the fit is needed: a codebook with cyclic-shift siblings (1500 frames, D = 32)
+[  25.5s] STEP 7. Where the fit is needed: a codebook with cyclic-shift siblings (1500 frames, D = 32)
 ==============================================================================
-[  49.3s] sibling codebook: OnsetGate false 126, OnsetGate+fit false 32
-[  49.3s] delivery: OnsetGate 0.197, OnsetGate+fit 0.201
-[  49.3s] => a frame that loses its first hop matches a shifted sibling whose onsets are all real;
-[  49.3s]    only the physical test rejects it. The driver's codebook has no such siblings.
+[  50.3s] sibling codebook: OnsetGate false 126, OnsetGate+fit false 32
+[  50.3s] delivery: OnsetGate 0.197, OnsetGate+fit 0.201
+[  50.3s] => a frame that loses its first hop matches a shifted sibling whose onsets are all real;
+[  50.3s]    only the physical test rejects it. The driver's codebook has no such siblings.
 
 ==============================================================================
-[  49.3s] STEP 8. The boundary: a phantom forged entirely by one adversary radio
+[  50.3s] STEP 8. The boundary: a phantom forged entirely by one adversary radio
 ==============================================================================
-[  49.3s] borrowed phantom (step 2): onsets at 2/16 hops -> timing test REJECTS; residual 2,881 Hz -> fit REJECTS
-[  49.3s] coherent phantom, all 16 bursts sent by one radio on the standard cadence:
-[  49.3s]     onsets at 16/16 hops -> timing test PASSES; residual 19.9 Hz < 60 Hz -> fit PASSES
-[  49.4s] figure written: out/4_boundary.png
-[  49.4s] note: the network simulator places injected bursts only on free cells, so every phantom it builds
-[  49.4s]       still borrows bursts from real devices. A fully forged phantom is shown here one at a time.
-[  49.4s] => the header CRC rejects a forged phantom only after it has held a demodulator;
-[  49.4s]    stopping it earlier needs evidence a single antenna does not have.
+[  50.3s] borrowed phantom (step 2): onsets at 2/16 hops -> timing test REJECTS; residual 2,881 Hz -> fit REJECTS
+[  50.3s] coherent phantom, all 16 bursts sent by one radio on the standard cadence:
+[  50.3s]     onsets at 16/16 hops -> timing test PASSES; residual 19.9 Hz < 60 Hz -> fit PASSES
+[  50.3s] figure written: out/4_boundary.png
+[  50.3s] note: the network simulator places injected bursts only on free subcarriers, so every phantom it builds
+[  50.3s]       still borrows bursts from real devices. A fully forged phantom is shown here one at a time.
+[  50.3s] => the header CRC rejects a forged phantom only after it has held a demodulator;
+[  50.3s]    stopping it earlier needs evidence a single antenna does not have.
 
-[  49.4s] demo complete; results in out/results.json
+[  50.3s] demo complete; results in out/results.json

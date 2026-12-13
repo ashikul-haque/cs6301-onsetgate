@@ -1,8 +1,8 @@
 """The identity gap in one picture: what codebook recovery checks and what it does not.
 
 Two candidates on the same hop-position grid. Both satisfy the published admission rule, which
-asks only whether each hop position's cell is busy. Only one has a burst that BEGAN at each hop
-position; the other is stitched from unrelated devices' bursts running through those cells.
+asks only whether each hop position is busy. Only one has a burst that BEGAN at each hop
+position; the other is stitched from unrelated devices' bursts running on those subcarriers.
 A schematic with no measured quantities.
 """
 import matplotlib
@@ -31,12 +31,12 @@ def grid(a, title):
     a.text(-0.3, NROW / 2, "subcarrier", ha="right", va="center", rotation=90, fontsize=7.4,
            color=DARK)
 
-grid(ax[0], "(a) a transmitted frame\na burst begins in each cell")
+grid(ax[0], "(a) a transmitted frame\na burst begins at each hop")
 for c, r in HOPS:
     ax[0].add_patch(Rectangle((c + 0.08, r + 0.2), 0.84, 0.6, fc=TEAL, ec="none"))
     ax[0].plot([c + 0.08], [r + 0.5], marker=">", ms=4.2, color=DARK, zorder=5)
 
-grid(ax[1], "(b) a stitched candidate\nbusy cells, no burst begins")
+grid(ax[1], "(b) a stitched candidate\nbusy hops, no burst begins")
 others = [(3, -1.3, 2.2), (0, 0.4, 1.6), (4, 1.1, 2.5), (1, 1.9, 2.0), (5, 2.6, 2.4), (2, 4.2, 1.9)]
 for r, x0, w in others:
     x1 = min(x0 + w, NCOL); x0c = max(x0, 0)

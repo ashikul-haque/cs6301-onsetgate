@@ -1,8 +1,8 @@
-"""Live demo: the identity gap in LR-FHSS headerless recovery, both attacks, and OnsetGate.
+"""Live demo: phantom frames in LR-FHSS headerless recovery, both attacks, and OnsetGate.
 
 Runs every part of the story in simulation, in about five minutes on a laptop:
-  1. a congested LR-FHSS cell and what headerless recovery does with it
-  2. a phantom frame, traced back to the devices that actually filled its cells
+  1. a congested LR-FHSS network and what headerless recovery does with it
+  2. a phantom frame, traced back to the devices that actually filled its hop positions
   3. Attack A, sequence-aware jamming, against barrage jamming
   4. Attack B, occupancy poisoning, against a bounded demodulator budget
   5. OnsetGate (the onset predicate) and OnsetGate+fit (the carrier-trajectory test)
@@ -72,7 +72,7 @@ def savefig(fig, name):
 
 
 # =====================================================================================
-stage(1, f"A congested LR-FHSS cell: {LOAD} devices, one 35-subcarrier grid, DR8, 102.4 s")
+stage(1, f"A congested LR-FHSS network: {LOAD} devices, one 35-subcarrier grid, DR8, 102.4 s")
 use_grid(1, 35)
 scn = Scenario(LOAD, cfg=DR8, horizon_s=102.4, rng=np.random.default_rng(41 + LOAD))
 say(f"codebook: {L.SEQS.shape[0]} public hopping sequences from Semtech's reference driver")
@@ -108,7 +108,7 @@ for c in phantoms[:400]:
     if best is None or n_dev > best[1]:
         best = (c, n_dev, owners)
 (t0, g, s), n_dev, owners = best
-say(f"phantom candidate: start slot {t0}, sequence {s}; all {H} hop cells are busy")
+say(f"phantom candidate: start slot {t0}, sequence {s}; all {H} hop positions are busy")
 for k in range(H):
     f = scn.frames[owners[k]]
     began = "began here" if (t0 + offs[k]) in f.hdr_t + f.frag_t else "still running from earlier"
@@ -131,7 +131,7 @@ ys = [L.SEQS[s][k % L.SEQ_LEN] for k in range(H)]
 ax.plot(xs, ys, "o--", color="#C00000", mfc="none", ms=11, mew=2.2, lw=1.6, label=f"phantom: {n_dev} devices")
 ax.set_xlim((t_lo - t0) * SLOT_MS / 1000, (t_hi - t0) * SLOT_MS / 1000); ax.set_ylim(-1, 35)
 ax.set_xlabel("time from phantom start (s)"); ax.set_ylabel("subcarrier (488 Hz each)")
-ax.set_title(f"Every hop cell of the red pattern is busy, but the cells belong to {n_dev} different devices")
+ax.set_title(f"Every hop of the red pattern is busy, but its bursts came from {n_dev} different devices")
 ax.legend(loc="upper right")
 savefig(fig, "1_phantom.png")
 
@@ -182,7 +182,7 @@ say("   (one seed; over 10 matched seeds the loss is 4.2% at D = 32, 2.8% at D =
 RESULTS["step4"] = dict(D=D, rows=rows, loss_hdr=lh, loss_onset=lo)
 
 # =====================================================================================
-stage(5, "Defense: OnsetGate and OnsetGate+fit on the same cell, 100 demodulators")
+stage(5, "Defense: OnsetGate and OnsetGate+fit on the same traffic, 100 demodulators")
 scn = Scenario(LOAD, cfg=DR8, horizon_s=102.4, rng=np.random.default_rng(41 + LOAD))
 c_all, _, _ = scn.headerless_candidates()
 p_orc, _ = admit(scn, c_all, 100, "oracle")
@@ -279,7 +279,7 @@ for y, c, lab in ((coh, C_FIT, f"coherent phantom, one radio: residual {resid(co
 ax.set_xlabel("time within the candidate (s)"); ax.set_ylabel("measured carrier offset (Hz)")
 ax.legend(fontsize=10, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=1, frameon=False)
 savefig(fig, "4_boundary.png")
-say("note: the network simulator places injected bursts only on free cells, so every phantom it builds")
+say("note: the network simulator places injected bursts only on free subcarriers, so every phantom it builds")
 say("      still borrows bursts from real devices. A fully forged phantom is shown here one at a time.")
 say("=> the header CRC rejects a forged phantom only after it has held a demodulator;")
 say("   stopping it earlier needs evidence a single antenna does not have.")

@@ -126,8 +126,8 @@ Dockerfile           the demo environment
 
 `run_demo.py` prints each step with its elapsed time:
 
-1. A congested cell of 800 devices: headerless recovery finds every real frame plus about 4000 false candidates.
-2. One false candidate traced back: its 16 busy cells came from 11 devices (Fig. 1 of the report).
+1. A congested network of 800 devices: headerless recovery finds every real frame plus about 4000 false candidates.
+2. One false candidate traced back: its 16 busy hop positions came from 11 devices (Fig. 1 of the report).
 3. Attack A: the sequence-aware jammer denies every frame for 20x less energy than barrage.
 4. Attack B: 1200 injected phantoms at D = 32; headerless recovery loses delivery, OnsetGate loses none.
 5. OnsetGate and OnsetGate+fit against the oracle bound.

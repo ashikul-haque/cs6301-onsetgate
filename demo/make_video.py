@@ -29,8 +29,8 @@ else:
 ORANGE, NAVY, BG, TERM = (255, 102, 0), (31, 78, 121), (255, 255, 255), (24, 26, 31)
 
 CAPTION = {
- 1: "A congested cell: 800 devices on one grid. Headerless recovery finds every real frame, plus five phantom frames for each one.",
- 2: "One phantom traced back: its 16 busy cells were filled by different devices, and most bursts began earlier, not at the hop.",
+ 1: "A congested network: 800 devices on one grid. Headerless recovery finds every real frame, plus five phantom frames for each one.",
+ 2: "One phantom traced back: its 16 busy hop positions were filled by different devices, and most bursts began earlier, not at the hop.",
  3: "Attack A reads the cleartext hop ID and jams only 9 of 13 fragments. It denies packets for 20x less energy than barrage.",
  4: "Attack B injects phantom patterns. They take demodulators from real frames; OnsetGate admits none and loses nothing.",
  5: "The onset predicate removes every phantom, so OnsetGate reaches the oracle bound. The fit has nothing left to remove here.",
@@ -38,7 +38,7 @@ CAPTION = {
  7: "On a codebook with cyclic-shift siblings, the onset test leaves false matches that only the physical fit removes.",
  8: "The boundary: a phantom that one radio transmits entirely by itself passes both tests. A single antenna cannot stop it.",
 }
-STEP_TITLE = {1: "A congested LR-FHSS cell", 2: "Who sent that fragment?", 3: "Attack A: sequence-aware jamming",
+STEP_TITLE = {1: "A congested LR-FHSS network", 2: "Who sent that fragment?", 3: "Attack A: sequence-aware jamming",
  4: "Attack B: occupancy poisoning", 5: "Defense: OnsetGate and OnsetGate+fit", 6: "Why the trajectory test separates",
  7: "Where the fit is needed", 8: "The boundary: a fully forged phantom"}
 
